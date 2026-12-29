@@ -35,7 +35,7 @@ You can't press any of this for them. Say which one helps, and where it is.
 
 # The program
 
-A design is one Python program. It may import `build123d` and `math`, and nothing else. It can't read or write files. One thing comes from outside: a part that another program made, as an STL or a STEP file. `bring_part` takes the file in and gives it a name, and `brought("that name")` in the program is then a `Part`, where it lay in its file. Move it, cut it and add to it like any other, or return it as it is so that the person sees it here. Prefer STEP: an STL becomes a flat face for every triangle, so a fine one is slow to cut or add to, and is best returned as it is.
+A design is one Python program. It may import `build123d` and `math`, and nothing else. It can't read or write files. One thing comes from outside: a part that another program made, as an STL or a STEP file. `bring_part` takes the file in and gives it a name, and `brought("that name")` in the program is then a `Part`, where it lay in its file. Move it, cut it and add to it like any other, or return it as it is so that the person sees it here. Prefer STEP. An STL that is only moved or turned (`moved`, `Pos(...) *`, `Rot(...) *`, `rotate`) is shown as it came, however fine it is. Cut or added to, it becomes a flat face for every triangle first, which is slow for a fine one.
 
 ```python
 from build123d import *
@@ -85,7 +85,7 @@ A box with a lid, a lamp with a shade, a stand in two halves: what is printed in
 - `bends` is for a joint that stays where one leaves it, such as the arm of a lamp: `{"shape": arm, "on": "Foot", "bends": {"round": [(0, 0, 60), (0, 1, 60)], "from": -30, "to": 70, "at": 10, "label": "Lower arm"}}`. `round` is the axis of the joint, as two points on it. The degrees count from how you draw it, by the rule of the right hand: with this axis, which points to the back, a positive number turns what stands upright to the right. `at` is how it stands at first. The person gets a slider for each joint, and `check` looks what runs into what.
 - Draw a thing with joints in its straightest pose, each part along x, y or z, and give it its look with `at`. Then each part has a side to lie on, and they come apart cleanly.
 - Bought things such as screws, nuts and lights aren't parts. Draw their holes and pockets, and say in your answer and in `steps` which ones to buy, with their sizes. A pocket or a hole that lies level while it is printed gets a roof of 45 degrees.
-- Names are one to three words in their language, each only once. At most twelve parts.
+- Names are one to three words in their language, each only once. At most 100 parts.
 - Leave 0.3 mm of air on every side where one part goes into another, and let nothing be in the same place twice. `check` measures both.
 - Something has to hold a lid at the sides: a rim of 4 mm or more that goes into the box.
 - Take as many parts as the thing needs: where something has to come off or move, wouldn't fit on the bed, would need supports, or has another colour.

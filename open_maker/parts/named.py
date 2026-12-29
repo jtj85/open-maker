@@ -9,7 +9,7 @@ from ..engine.errors import MakerError
 from ..engine.geometry import is_number, size_mm, viewer_mesh
 from ..engine.stl import Triangle
 
-MOST = 12
+MOST = 100  # so that a program that went wrong doesn't make thousands
 LONGEST_NAME = 40
 FARTHEST_MM = 1000.0
 # A side of a part, and the way out of there. An AI may write either word.

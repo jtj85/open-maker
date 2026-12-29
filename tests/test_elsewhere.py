@@ -77,3 +77,21 @@ def test_a_design_takes_its_parts_along(engine: Native, parts: Path, monkeypatch
     (version / name).write_bytes(b"something else under its name")
     with pytest.raises(MakerError, match="no part"):
         engine.draw(USES.replace("NAME", name))
+
+
+def test_an_stl_that_is_only_moved_comes_as_it_is_however_fine(engine: Native, parts: Path) -> None:
+    ball = engine.draw("from build123d import *\nPARAMS = {'r': {'value': 6, 'min': 1, 'max': 50, 'step': 1, 'label': 'R'}}\ndef build(p):\n    return Sphere(p['r'])\n")
+    (parts / "ball.stl").write_bytes(ball.stl)
+    name, shape = elsewhere.bring(str(parts / "ball.stl"))
+    assert shape.count > 5000
+    moved = "    return [Pos(p['apart'], 0, 0) * Rot(90, 0, 0) * brought('NAME'), brought('NAME').rotate(Axis.Z, 45).translate((0, 40, 0))]\n"
+    drawn = engine.draw(USES.rpartition("    return")[0] + moved.replace("NAME", name))
+    assert len(drawn.triangles) == 2 * shape.count  # every triangle, twice, and none of them made anew
+    assert engine.step(USES.rpartition("    return")[0] + moved.replace("NAME", name), None, "balls").startswith(b"ISO-10303-21;")  # as solids when they are asked for
+
+
+def test_a_design_may_have_many_parts(engine: Native) -> None:
+    many = "from build123d import *\nPARAMS = {'n': {'value': 30, 'min': 1, 'max': 200, 'step': 1, 'label': 'N'}}\ndef build(p):\n    return {f'block {i}': Pos(i * 12, 0, 0) * Box(10, 10, 10) for i in range(int(p['n']))}\n"
+    assert len(engine.draw(many).parts) == 30
+    with pytest.raises(MakerError):
+        engine.draw(many, {"n": 101})

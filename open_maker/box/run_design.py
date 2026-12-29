@@ -98,6 +98,8 @@ def _export(part, path: str, rough: bool = False, plenty: int = PLENTY_OF_TRIANG
 
     from OCP.StlAPI import StlAPI_Writer
 
+    if _sleeps(part):
+        return _as_it_came(part, path)
     if rough:
         _mesh(part, *ROUGH)
         return _written(StlAPI_Writer(), part, path)
@@ -142,9 +144,9 @@ def _named(given, name: str) -> list:  # noqa: ANN001
     """For the STEP file, whose names are plain letters: "Lamp-v2", or "Lamp-v2 Foot" and "Lamp-v2 Lower arm"."""
 
     if not isinstance(given, dict):
-        return [(name, _solid(given))]
+        return [(name, _woken(_solid(given)))]
     plain = ["".join(letter for letter in str(one) if letter.isascii() and (letter.isalnum() or letter in " -")).strip() or f"part {at}" for at, one in enumerate(given, 1)]
-    return [(f"{name} {its}", _solid(one["shape"] if isinstance(one, dict) else one)) for its, one in zip(plain, given.values(), strict=True)]
+    return [(f"{name} {its}", _woken(_solid(one["shape"] if isinstance(one, dict) else one))) for its, one in zip(plain, given.values(), strict=True)]
 
 
 def _solid(shape, whose: str = "build(p) must return"):  # noqa: ANN001, ANN202
@@ -154,6 +156,8 @@ def _solid(shape, whose: str = "build(p) must return"):  # noqa: ANN001, ANN202
 
     if isinstance(shape, BuildPart):
         shape = shape.part  # a builder context: take what it built
+    if _sleeps(shape):
+        return shape  # brought STLs that were only moved: Open Maker itself looks whether they are closed
     if isinstance(shape, (list, tuple)) and shape:
         shape = Compound([_solid(one, whose) for one in shape])
     if isinstance(shape, (Solid, Compound)) and not isinstance(shape, Part):
@@ -163,7 +167,7 @@ def _solid(shape, whose: str = "build(p) must return"):  # noqa: ANN001, ANN202
     return shape
 
 
-MOST_PARTS = 12
+MOST_PARTS = 100
 SAID = ("lies_on", "opens", "on", "bends")  # about a part, beside its shape
 
 
@@ -302,11 +306,160 @@ def _brought(files: dict):  # noqa: ANN202
         if not isinstance(name, str) or name not in files:
             raise ValueError("brought() takes the name that `bring_part` gave, written out in the program.")
         file = files[name]
+        if name.endswith(".stl"):
+            return _asleep_class()(file)
         if file not in _READ:
-            _READ[file] = _from_step(file) if name.endswith(".step") else _from_stl(file)
+            _READ[file] = _from_step(file)
         return Part(_READ[file].Located(TopLoc_Location()))  # its own place, so moving one leaves the next where it lay
 
     return brought
+
+
+_ASLEEP: list = []
+
+
+def _asleep_class():  # noqa: ANN202
+    """A brought STL, as a Part that stays its triangles for as long as it is only moved and turned.
+
+    Then they are written out as they came, however many they are. Whatever else is done with it makes it a solid
+    first, with a flat face for every triangle, and that takes its time.
+    """
+
+    if _ASLEEP:
+        return _ASLEEP[0]
+    import math
+
+    from build123d import Location, Part, Plane
+    from OCP.gp import gp_Trsf, gp_Vec  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopLoc import TopLoc_Location  # pyright: ignore[reportAttributeAccessIssue]
+
+    class Asleep(Part):
+        def __init__(self, file: str, lies=None) -> None:  # noqa: ANN001
+            self.file, self.lies, self.woken = file, lies or gp_Trsf(), None
+            super().__init__()
+
+        @property
+        def _wrapped(self):  # noqa: ANN202
+            if self.woken is None and self.file:
+                if self.file not in _READ:
+                    _READ[self.file] = _from_stl(self.file)
+                self.woken = _READ[self.file].Moved(TopLoc_Location(self.lies))
+            return self.woken
+
+        @_wrapped.setter
+        def _wrapped(self, shape) -> None:  # noqa: ANN001
+            self.woken = shape
+
+        @property
+        def asleep(self) -> bool:
+            return self.woken is None
+
+        def _after(self, first) -> "Asleep":  # noqa: ANN001, UP037
+            return Asleep(self.file, first.Multiplied(self.lies))
+
+        def moved(self, loc):  # noqa: ANN001, ANN202
+            loc = loc.location if isinstance(loc, Plane) else loc
+            return self._after(loc.wrapped.Transformation()) if self.asleep and isinstance(loc, Location) else super().moved(loc)
+
+        def move(self, loc):  # noqa: ANN001, ANN202
+            if not self.asleep or not isinstance(loc, Location):
+                return super().move(loc)
+            self.lies = loc.wrapped.Transformation().Multiplied(self.lies)
+            return self
+
+        def located(self, loc):  # noqa: ANN001, ANN202
+            return Asleep(self.file, loc.wrapped.Transformation()) if self.asleep and isinstance(loc, Location) else super().located(loc)
+
+        def locate(self, loc):  # noqa: ANN001, ANN202
+            if not self.asleep or not isinstance(loc, Location):
+                return super().locate(loc)
+            self.lies = loc.wrapped.Transformation()
+            return self
+
+        def translate(self, vector, transform: bool = False):  # noqa: ANN001, ANN202
+            if not self.asleep:
+                return super().translate(vector, transform)
+            by = gp_Trsf()
+            by.SetTranslation(gp_Vec(*(float(one) for one in tuple(vector))))
+            return self._after(by)
+
+        def rotate(self, axis, angle: float, transform: bool = False):  # noqa: ANN001, ANN202
+            if not self.asleep:
+                return super().rotate(axis, angle, transform)
+            by = gp_Trsf()
+            by.SetRotation(axis.wrapped, math.radians(angle))
+            return self._after(by)
+
+        def __iter__(self):  # noqa: ANN204
+            # `Pos(...) * part` first looks whether the part is a list of places, and would wake it for that
+            if self.asleep and sys._getframe(1).f_code.co_name == "__mul__":  # noqa: SLF001
+                raise TypeError("a part, and no list of places")
+            return super().__iter__()
+
+        def __deepcopy__(self, memo):  # noqa: ANN001, ANN204
+            return Asleep(self.file, gp_Trsf(self.lies)) if self.asleep else super().__deepcopy__(memo)
+
+        def __copy__(self):  # noqa: ANN204
+            return Asleep(self.file, gp_Trsf(self.lies)) if self.asleep else super().__copy__()
+
+    _ASLEEP.append(Asleep)
+    return Asleep
+
+
+def _sleeps(part) -> bool:  # noqa: ANN001
+    """One brought STL that was only moved, or a list of nothing but such."""
+
+    if isinstance(part, (list, tuple)):
+        return bool(part) and all(_sleeps(one) and not isinstance(one, (list, tuple)) for one in part)
+    return bool(_ASLEEP) and isinstance(part, _ASLEEP[0]) and part.asleep
+
+
+def _woken(shape):  # noqa: ANN001, ANN202
+    """As one solid part, for what needs more than its triangles."""
+
+    from build123d import Compound, Part
+
+    return Part(Compound([Part(one.wrapped) for one in shape]).wrapped) if isinstance(shape, (list, tuple)) else shape
+
+
+def _triangles(file: str):  # noqa: ANN202
+    from OCP.RWStl import RWStl  # pyright: ignore[reportAttributeAccessIssue]
+
+    if ("mesh", file) not in _READ:
+        mesh = RWStl.ReadFile_s(file)
+        if mesh is None or not mesh.NbTriangles():
+            raise ValueError("The STL file that was brought could not be read.")
+        _READ["mesh", file] = mesh
+    return _READ["mesh", file]
+
+
+def _as_it_came(part, path: str) -> bool:  # noqa: ANN001
+    """The triangles of a brought STL where the part lies now, with their outside outwards."""
+
+    import struct
+
+    every = []
+    for one in part if isinstance(part, (list, tuple)) else [part]:
+        mesh = _triangles(one.file)
+        at = [mesh.Node(node).Transformed(one.lies) for node in range(1, mesh.NbNodes() + 1)]
+        at = [(node.X(), node.Y(), node.Z()) for node in at]
+        corners = [mesh.Triangle(triangle).Get() for triangle in range(1, mesh.NbTriangles() + 1)]
+        corners = [(at[a - 1], at[b - 1], at[c - 1]) for a, b, c in corners if len({a, b, c}) == 3]
+        six = 0.0  # six times its volume: below nothing when the triangles look inwards
+        for a, b, c in corners:
+            six += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+        if not corners or not six:
+            raise ValueError("The STL file that was brought holds no solid.")
+        every += corners if six > 0 else [(a, c, b) for a, b, c in corners]
+    one_triangle = struct.Struct("<12fH")
+    with open(path, "wb") as file:
+        file.write(b"\0" * 80 + len(every).to_bytes(4, "little"))
+        for a, b, c in every:
+            u, v = (b[0] - a[0], b[1] - a[1], b[2] - a[2]), (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+            out = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+            long = (out[0] ** 2 + out[1] ** 2 + out[2] ** 2) ** 0.5 or 1.0
+            file.write(one_triangle.pack(out[0] / long, out[1] / long, out[2] / long, *a, *b, *c, 0))
+    return True
 
 
 def _from_step(file: str):  # noqa: ANN202
@@ -342,14 +495,11 @@ def _from_stl(file: str):  # noqa: ANN202
         BRepBuilderAPI_MakeVertex,  # pyright: ignore[reportAttributeAccessIssue]
         BRepBuilderAPI_MakeWire,  # pyright: ignore[reportAttributeAccessIssue]
     )
-    from OCP.RWStl import RWStl  # pyright: ignore[reportAttributeAccessIssue]
     from OCP.TopoDS import TopoDS, TopoDS_Shell  # pyright: ignore[reportAttributeAccessIssue]
 
-    mesh = RWStl.ReadFile_s(file)
-    if mesh is None or not mesh.NbTriangles():
-        raise ValueError("The STL file that was brought could not be read.")
+    mesh = _triangles(file)
     if mesh.NbTriangles() > MOST_TRIANGLES:
-        raise ValueError(f"The STL file that was brought has {mesh.NbTriangles()} triangles, which is more than the memory holds as faces. Bring the part as a STEP file.")
+        raise ValueError(f"The STL file that was brought has {mesh.NbTriangles()} triangles, which is more than the memory holds as faces. Return it as it is, only moved or turned, or bring the part as a STEP file.")
     corners = [BRepBuilderAPI_MakeVertex(mesh.Node(one)).Vertex() for one in range(1, mesh.NbNodes() + 1)]
     edges, used, of = {}, {}, list(range(len(corners) + 1))  # of: the piece that a corner belongs to, as far as is known
 
