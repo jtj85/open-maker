@@ -93,5 +93,4 @@ def test_an_stl_that_is_only_moved_comes_as_it_is_however_fine(engine: Native, p
 def test_a_design_may_have_many_parts(engine: Native) -> None:
     many = "from build123d import *\nPARAMS = {'n': {'value': 30, 'min': 1, 'max': 200, 'step': 1, 'label': 'N'}}\ndef build(p):\n    return {f'block {i}': Pos(i * 12, 0, 0) * Box(10, 10, 10) for i in range(int(p['n']))}\n"
     assert len(engine.draw(many).parts) == 30
-    with pytest.raises(MakerError):
-        engine.draw(many, {"n": 101})
+    assert len(engine.draw(many, {"n": 120}).parts) == 120

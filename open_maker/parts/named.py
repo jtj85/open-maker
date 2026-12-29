@@ -9,7 +9,6 @@ from ..engine.errors import MakerError
 from ..engine.geometry import is_number, size_mm, viewer_mesh
 from ..engine.stl import Triangle
 
-MOST = 100  # so that a program that went wrong doesn't make thousands
 LONGEST_NAME = 40
 FARTHEST_MM = 1000.0
 # A side of a part, and the way out of there. An AI may write either word.
@@ -29,8 +28,8 @@ class Part(NamedTuple):
 def read(said: Any, triangles: int) -> list[dict[str, Any]]:
     """The names of the parts, how many of the triangles belong to each, on which side it lies and how it opens."""
 
-    if not isinstance(said, list) or not 1 <= len(said) <= MOST or not all(isinstance(one, dict) for one in said):
-        raise _odd(f"A design has 1 to {MOST} parts.")
+    if not isinstance(said, list) or not said or not all(isinstance(one, dict) for one in said):
+        raise _odd("A design has at least one part.")
     found: list[dict[str, Any]] = []
     for one in said:
         name, count = one.get("name"), one.get("triangles")

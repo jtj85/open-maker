@@ -44,9 +44,11 @@ WALL_SECONDS = 60.0 if hosted.on() else 30.0  # how long a person waits before a
 # Loading the drawing library does not count as drawing. The first time after an install macOS looks through each of its
 # files, which can take a minute.
 LOADING_SECONDS = 240.0
-CPU_SECONDS = 120  # added up over every core, and the drawing library uses them all
+BROUGHT_TIMES = 20  # so much longer may a drawing take that works on a part from elsewhere: a fine STL is cut face by face
+# Added up over every core, and the drawing library uses them all. On one's own computer the time above stops a drawing first
+CPU_SECONDS = 120 if hosted.on() else 2 * int(BROUGHT_TIMES * WALL_SECONDS)
 MEMORY_BYTES = 2 * 1024**3
-MAX_STL_BYTES = 25 * 1024**2  # about 500,000 triangles, more than any print shows
+MAX_STL_BYTES = (25 if hosted.on() else 400) * 1024**2  # 25 MB are about 500,000 triangles, more than any print shows. A part from elsewhere may be finer
 SANDBOX = Path("/usr/bin/sandbox-exec")
 # A folder of its own, because a design's program can read the folder of the file that runs it.
 RUNNER = Path(__file__).resolve().parents[1] / "box" / "run_design.py"
@@ -303,6 +305,7 @@ class Box:
         self._request, self._result = self.root / "request.json", self.root / "result.json"
         self.stl, self.step = self.root / "part.stl", self.root / "part.step"
         self._draws = ""  # the program that it draws again and again
+        self._brings = False  # a part from elsewhere, which may take longer
         try:
             self._process = self._start()
         except BaseException:
@@ -338,7 +341,7 @@ class Box:
         self._hand_over(code, params, **({"step": str(self.step), "name": step_name} if step_name else {}))
         with contextlib.suppress(BrokenPipeError):
             self._process.stdin.close()  # type: ignore[union-attr]  # the end of its input is what the runner waits for
-        until = time.monotonic() + WALL_SECONDS
+        until = time.monotonic() + self._patience()
         while self._process.poll() is None:
             if stopped():
                 raise MakerError(409, "stopped", "You stopped this before it was drawn.")
@@ -382,7 +385,7 @@ class Box:
             now = time.monotonic()
             if stopped():
                 raise MakerError(409, "stopped", "You stopped this before it was drawn.")
-            if now - begun > WALL_SECONDS:
+            if now - begun > self._patience():
                 raise OutOfTime
             if now - looked > 0.25:
                 looked = now
@@ -392,7 +395,12 @@ class Box:
         return self._said()
 
     def _hand_over(self, code: str, params: dict[str, float], **more: str) -> None:
-        self._request.write_text(json.dumps({"code": code, "params": params, "stl": str(self.stl), "brought": elsewhere.hand_over(code, self.root), **more}), encoding="utf-8")
+        brought = elsewhere.hand_over(code, self.root)
+        self._brings = bool(brought) and not hosted.on()
+        self._request.write_text(json.dumps({"code": code, "params": params, "stl": str(self.stl), "brought": brought, **more}), encoding="utf-8")
+
+    def _patience(self) -> float:
+        return WALL_SECONDS * (BROUGHT_TIMES if self._brings else 1)
 
     def _said(self) -> dict[str, Any]:
         ended = self._process.returncode
