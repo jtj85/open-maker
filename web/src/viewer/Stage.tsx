@@ -26,6 +26,8 @@ export interface StageProps {
   facings: Limits["facings"];
   /** Somebody else is changing it, or it is being saved. */
   rests: boolean;
+  /** What was changed by hand is being written down. Only then do the joints wait: while the AI works they still bend, since that draws nothing anew. */
+  saving?: boolean;
   /** The same with the sizes of this moment, once it is drawn finely: spots are chosen on that. */
   seen: BuiltRevision | null;
   /** Reset and Save, when Adjust isn't there to show them. */
@@ -43,7 +45,7 @@ const VIEWS: [From, string][] = [["corner", "Corner"], ["front", "Front"], ["sid
 const CUTS: [CutAxis, string][] = [["x", "Side"], ["y", "Front"], ["z", "Top"]];
 
 /** The design, and the bar underneath with everything that has to do with looking at it. */
-export function Stage({ built, version, colour, room: given, dimmed, area, onArea, facings, rests, seen, unsaved, colouring, more, onAsk, forSteps }: StageProps) {
+export function Stage({ built, version, colour, room: given, dimmed, area, onArea, facings, rests, saving = false, seen, unsaved, colouring, more, onAsk, forSteps }: StageProps) {
   const surface = useRef<Mesh>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [look, setLook] = useState<{ from: From; turn: number }>({ from: "corner", turn: 0 });
@@ -87,7 +89,7 @@ export function Stage({ built, version, colour, room: given, dimmed, area, onAre
         {trying.scene}
       </View>
       {spot.layer}
-      {steps?.open ? <StepsCard {...forSteps} steps={steps} right={free.right} rests={rests} onClose={() => putTogether(false)} /> : parts && !beside.none ? <PartsCard parts={parts} left={beside.left} below={free.left === 0} unsaved={unsaved} rests={rests} colour={colour} colouring={colouring} onPicking={setPicking} /> : null}
+      {steps?.open ? <StepsCard {...forSteps} steps={steps} right={free.right} rests={rests} onClose={() => putTogether(false)} /> : parts && !beside.none ? <PartsCard parts={parts} left={beside.left} below={free.left === 0} unsaved={unsaved} rests={saving} colour={colour} colouring={colouring} onPicking={setPicking} /> : null}
       {built ? (
         <div className="foot" style={{ left: room.left, right: room.right }}>
           <div className="foot-row" data-doing={cut !== null || spot.selecting || undefined}>
