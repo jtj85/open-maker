@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
-from . import brought
+from . import brought, hosted
 from .designs import Design, Designs, Version
 from .engine import Engine, elsewhere
 from .engine.errors import MakerError
@@ -37,7 +37,7 @@ from .words import without_halves
 
 MAX_FAILURES = 3
 MAX_QUESTIONS = 5
-MAX_SLOW, HURRIES = 2, 180.0  # drawings that take too long, and seconds after which none begins any more once one of them has
+MAX_SLOW, HURRIES = 2, 180.0 if hosted.on() else 1800.0  # drawings that take too long, and seconds after which none begins any more once one of them has
 MAX_DRAWINGS = 6  # for one message. The person waits, and gets the last one
 BY_HAND = "Program changed by hand"
 # It stands where an AI reads last before it answers. In the instructions alone it was forgotten.

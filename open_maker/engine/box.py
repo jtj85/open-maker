@@ -40,11 +40,12 @@ if WINDOWS:
 if sys.platform != "win32":  # written out, so that the check of the kinds of values understands it
     import resource
 
-WALL_SECONDS = 60.0 if hosted.on() else 30.0  # how long a person waits before a drawing is stopped. A server may have fewer cores
+# How long a person waits before a drawing is stopped. On their own computer it is theirs to wait for a large design, and Stop is there
+WALL_SECONDS = 60.0 if hosted.on() else 300.0
 # Loading the drawing library does not count as drawing. The first time after an install macOS looks through each of its
 # files, which can take a minute.
 LOADING_SECONDS = 240.0
-BROUGHT_TIMES = 20  # so much longer may a drawing take that works on a part from elsewhere: a fine STL is cut face by face
+BROUGHT_TIMES = 4  # so much longer may a drawing take that works on a part from elsewhere: a fine STL is cut face by face
 # Added up over every core, and the drawing library uses them all. On one's own computer the time above stops a drawing first
 CPU_SECONDS = 120 if hosted.on() else 2 * int(BROUGHT_TIMES * WALL_SECONDS)
 MEMORY_BYTES = 2 * 1024**3
