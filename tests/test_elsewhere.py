@@ -1,0 +1,64 @@
+"""Parts that were made elsewhere: an STL or a STEP file is brought, and a design's program draws with it."""
+
+from __future__ import annotations
+
+import struct
+from pathlib import Path
+
+import pytest
+
+from open_maker.engine import elsewhere
+from open_maker.engine.errors import MakerError
+from open_maker.engine.native import Native
+
+USES = """from build123d import *
+PARAMS = {"apart": {"value": 30, "min": 10, "max": 60, "step": 1, "label": "Apart"}}
+def build(p):
+    return {"here": brought("NAME"), "there": brought("NAME").moved(Location((p["apart"], 0, 0))) - Cylinder(2, 50)}
+"""
+# A box of 20 × 10 × 5 mm, the way a slicer wants it: twelve triangles that look outwards
+CORNERS = [(x, y, z) for x in (0, 20) for y in (0, 10) for z in (0, 5)]
+SIDES = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+
+
+def _stl(at: Path) -> Path:
+    triangles = [(CORNERS[a], CORNERS[b], CORNERS[c]) for q in SIDES for a, b, c in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]
+    at.write_bytes(bytes(80) + struct.pack("<I", len(triangles)) + b"".join(struct.pack("<12fH", 0, 0, 0, *(n for corner in one for n in corner), 0) for one in triangles))
+    return at
+
+
+@pytest.fixture
+def parts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setattr(elsewhere, "folder", tmp_path / "parts")
+    return tmp_path
+
+
+def test_a_brought_stl_is_a_part_of_the_design(engine: Native, parts: Path) -> None:
+    name, shape = elsewhere.bring(str(_stl(parts / "box.stl")))
+    assert elsewhere.NAME.match(name) and shape.size_mm == [20, 10, 5]
+    drawn = engine.draw(USES.replace("NAME", name))
+    assert [part.name for part in drawn.parts] == ["here", "there"]
+    assert engine.rough(USES.replace("NAME", name), {"apart": 40}) is not None  # a slider moves it
+
+
+def test_a_step_file_comes_as_it_is(engine: Native, parts: Path) -> None:
+    step = engine.step("from build123d import *\nPARAMS = {'w': {'value': 20, 'min': 1, 'max': 50, 'step': 1, 'label': 'W'}}\ndef build(p):\n    return Box(p['w'], 10, 5)\n", None, "box")
+    (parts / "box.STP").write_bytes(step)
+    name, shape = elsewhere.bring(str(parts / "box.STP"))
+    assert name.endswith(".step") and shape.size_mm == [20, 10, 5]
+    assert engine.draw(USES.replace("NAME", name)).parts
+
+
+@pytest.mark.parametrize("asked", ["0123456789abcdef.step", "../parts/x.step", "C:/Windows/win.ini"])
+def test_a_program_gets_only_what_was_brought(engine: Native, parts: Path, asked: str) -> None:
+    with pytest.raises(MakerError, match="no part"):
+        engine.draw(USES.replace("NAME", asked))
+
+
+def test_only_models_are_brought_and_only_from_a_full_path(parts: Path) -> None:
+    (parts / "words.stl").write_text("not a shape")
+    (parts / "notes.txt").write_text("words")
+    for path, says in ((parts / "notes.txt", "Only an STL"), (Path("box.stl"), "full path"), (parts / "none.step", "full path"), (parts / "words.stl", "No shape")):
+        with pytest.raises(MakerError, match=says):
+            elsewhere.bring(str(path))
+    assert not (parts / "parts").exists()  # nothing was kept

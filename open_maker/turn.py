@@ -20,7 +20,7 @@ from typing import Any
 
 from . import brought
 from .designs import Design, Designs, Version
-from .engine import Engine
+from .engine import Engine, elsewhere
 from .engine.errors import MakerError
 from .engine.geometry import is_number
 from .engine.program import source, validate_source
@@ -132,6 +132,16 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     *brought.TOOLS,
+    {
+        "name": "bring_part",
+        "description": "Take in a part that another program made, from an STL or a STEP file on the person's computer, so that a design can use it or show it. The answer gives its sizes and its name: `brought(\"that name\")` in the program of `draw` is the part. " + brought.MATERIAL,
+        "input_schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["file"],
+            "properties": {"file": {"type": "string", "description": "The full path of the file, as the other program wrote it."}},
+        },
+    },
     filament_tool.TOOL,
     scenes.TOOL,
     steps_tool.TOOL,
@@ -319,7 +329,7 @@ class Turn:
                 return Answer("Not done: the person pressed Stop.", failed=True)
             if self.over:
                 return Answer(self.over, failed=True)
-            tool = {"ask": self._ask, "draw": self._draw, "resize": self._resize, "look": self._look, "check": self._check, "read_plugin": self._read_plugin, "filaments": self._filaments, "in_use": self._in_use, "steps": self._steps}.get(name)
+            tool = {"ask": self._ask, "draw": self._draw, "resize": self._resize, "look": self._look, "check": self._check, "read_plugin": self._read_plugin, "filaments": self._filaments, "in_use": self._in_use, "steps": self._steps, "bring_part": self._bring_part}.get(name)
             if name in ("list_files", "read_file") and isinstance(given, dict):
                 return self._files(name, given)
             if tool is None or not isinstance(given, dict):
@@ -491,6 +501,17 @@ class Turn:
             return Answer(str(exc), failed=True)
         self.tell("scene", design=self.design.describe())
         return Answer(says)
+
+    def _bring_part(self, given: dict[str, Any]) -> Answer:
+        try:
+            name, shape = elsewhere.bring(given.get("file"))
+        except MakerError as exc:  # no failed attempt at drawing
+            self.line(f"The part was not brought: {exc}", "failed")
+            return Answer(str(exc), failed=True)
+        sizes = " × ".join(f"{side:.4g}" for side in shape.size_mm)
+        self.line(f"Brought a part of {sizes} mm", "done")
+        low, high = (", ".join(f"{one:.5g}" for one in corner) for corner in (shape.low, shape.high))
+        return Answer(f"It is here: {sizes} mm (x, y, z), from ({low}) to ({high}). {shape.says}".strip() + f"\nIn the program, `brought(\"{name}\")` is this part as a `Part`, where it lay in its file.")
 
     def _steps(self, given: dict[str, Any]) -> Answer:
         version = self._shown()

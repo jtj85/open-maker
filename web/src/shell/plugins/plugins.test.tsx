@@ -127,6 +127,7 @@ describe("the plugins", () => {
       expect(PLUGIN_SIGNS, one.name).toContain(one.metadata.sign);
     }
     expect(pictureOf({ name: plugins[0]!.name, listed: false })).toBeUndefined(); // nobody else gets a picture of ours by taking a name
+    expect(pictureOf({ name: "theirs", listed: false, picture: "data:image/png;base64,AA==" })).toBe("data:image/png;base64,AA=="); // but it may bring its own
   });
 
   it("say who made them, and how many know them when those are many", () => {

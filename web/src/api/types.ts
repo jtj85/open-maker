@@ -283,6 +283,8 @@ export interface Plugin {
   description: string;
   /** Which drawing stands beside it (shell/signs.tsx). Only from our list. */
   sign: string;
+  /** Its own picture, which one that isn't on our list brings along as `icon.png`, `icon.webp` or `icon.svg`. Empty: it has none. */
+  picture?: string;
   /** What was different when the same wish was drawn with it and without it. Empty: it is knowledge for the AI, and nothing more. */
   tried: string;
   /** What it is, in two or three sentences for people, and one thing to ask for with it. Only from our list. */

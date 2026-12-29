@@ -23,6 +23,7 @@
 /* Its picture, on one of four soft tones. Each is mixed into the paper of the page, so it fits by night and in every theme. One from elsewhere has a sign there. */
 .its-picture { display: grid; flex: none; place-items: center; width: calc(2 * var(--row)); aspect-ratio: 1; overflow: hidden; border-radius: var(--r-card); background: color-mix(in oklab, var(--tone, var(--groove)) 24%, var(--paper)); color: var(--body); }
 .its-picture img { width: 100%; height: 100%; object-fit: cover; }
+.its-picture.own img { object-fit: contain; }
 .its-picture .icon { width: calc(0.7 * var(--row)); height: calc(0.7 * var(--row)); stroke-width: 1.4; }
 .its-picture.wide { width: 100%; aspect-ratio: 2.5; }
 .its-picture:is([data-sign="drop"], [data-sign="weight"], [data-sign="overhang"], [data-sign="table"]) { --tone: oklch(0.72 0.13 45); }

@@ -28,7 +28,7 @@ from . import SOURCE, __version__, brought, files, hosted, spot
 from .ai import AIs
 from .ai.tools import ToolDoor
 from .designs import Design, Designs, Version, is_link, now
-from .engine import Drawing, Engine
+from .engine import Drawing, Engine, elsewhere
 from .engine.errors import MakerError, envelope, error_payload
 from .engine.geometry import is_number
 from .engine.native import Native
@@ -96,6 +96,7 @@ class Maker:
         self.moving = Moving(self.engine, self.designs)
         self.plays = Plays(self.engine, self.designs)
         self.brought = brought.Brought(self.designs, self.settings.folder)
+        elsewhere.folder = self.settings.folder / "parts"
         self.plugins = Plugins(self.settings, own_computer=not hosted.on())
         self.filaments = Filaments(self.settings, self.designs)
         self.plugins.build_in(CARD, lambda: self.filaments.on, self.filaments.switch)

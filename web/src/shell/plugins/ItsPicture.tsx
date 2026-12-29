@@ -3,7 +3,8 @@ import { PLUGIN_SIGNS, Sign, type PluginSign } from "../signs";
 
 /** One plain part for each plugin on our list, drawn by us: it shows what the plugin is about, and wasn't made with it. All of it is in the middle square. */
 const PICTURES = import.meta.glob<string>("./pictures/*.webp", { eager: true, query: "?url", import: "default" });
-export const pictureOf = (plugin: Pick<Plugin, "name" | "listed">) => (plugin.listed ? PICTURES[`./pictures/${plugin.name}.webp`] : undefined);
+/** One from elsewhere may bring its own. It is shown as a picture and nothing else. */
+export const pictureOf = (plugin: Pick<Plugin, "name" | "listed" | "picture">) => (plugin.listed ? PICTURES[`./pictures/${plugin.name}.webp`] : plugin.picture || undefined);
 
 /** One from elsewhere has the plug, or the drop when it brings colours. */
 const signOf = (plugin: Plugin): PluginSign => PLUGIN_SIGNS.find((sign) => sign === plugin.sign) ?? (plugin.theme || plugin.kind === "theme" || plugin.kind === "look" ? "drop" : "plugins");
@@ -12,7 +13,7 @@ const signOf = (plugin: Plugin): PluginSign => PLUGIN_SIGNS.find((sign) => sign 
 export function ItsPicture({ plugin, wide = false }: { plugin: Plugin; wide?: boolean }) {
   const [picture, sign] = [pictureOf(plugin), signOf(plugin)];
   if (!picture && wide) return null;
-  return <span className={wide ? "its-picture wide" : "its-picture"} data-sign={sign}>{picture ? <img src={picture} alt="" draggable={false} /> : <Sign name={sign} />}</span>;
+  return <span className={`its-picture${wide ? " wide" : ""}${plugin.listed ? "" : " own"}`} data-sign={sign}>{picture ? <img src={picture} alt="" draggable={false} /> : <Sign name={sign} />}</span>;
 }
 
 /** Never more than there are: 41,588 are 41k. */

@@ -168,7 +168,7 @@
         "pages": [
           "README.md"
         ],
-        "about": "The Autodesk Fusion on the person's computer, for parts that they keep working on there. Read it when its tools don't answer. Draw new parts with Open Maker's own tools, and use Fusion only when the person asks for it. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "The Autodesk Fusion on the person's computer, for parts that they keep working on there. Read it when its tools don't answer. Use Fusion when the person asks for it, or when it fits the part better than Open Maker's own tools. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "Your AI can change the design that is open in Fusion. The connection stays on your computer: it goes through mcp-remote, the small bridge that Autodesk uses, too. It doesn't see your design in Open Maker: save it as STEP first. Fusion is not free for everybody, and Autodesk's own terms count.",
         "words": 363,
         "fingerprints": {
@@ -252,7 +252,7 @@
         "pages": [
           "SKILL.md"
         ],
-        "about": "Sculta, a modeler with a small language of its own, for parts that the person wants made with it. Read it before you use one of its tools. Use it only when the person asks for Sculta, and draw everything else with Open Maker's own tools. It counts in metres unless a script starts with units(\"mm\"). Save files in the person's Downloads folder, and tell them the full path. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "Sculta, a modeler with a small language of its own, for parts that the person wants made with it. Read it before you use one of its tools. Use it when the person asks for Sculta, or when it fits the part better than Open Maker's own tools. It counts in metres unless a script starts with units(\"mm\"). Save files in the person's Downloads folder, and tell them the full path. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "It draws in its own engine, not in Open Maker, so its parts have no sliders here. It reads and writes files only in your Downloads folder. If you ask it for a Blender file, it starts the Blender on your computer.",
         "words": 1137,
         "fingerprints": {
@@ -327,7 +327,7 @@
           "conjure_skill.md",
           "conjure_reference.md"
         ],
-        "about": "The SolidCraft on the person's computer, for parts that they keep working on there. Read it before you use one of its tools, and call `conjure_mode` first. Draw new parts with Open Maker's own tools, and use SolidCraft only when the person asks for it. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "The SolidCraft on the person's computer, for parts that they keep working on there. Read it before you use one of its tools, and call `conjure_mode` first. Use SolidCraft when the person asks for it, or when it fits the part better than Open Maker's own tools. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "Your AI can open, change and save designs there. If SolidCraft is closed, it works unseen and saves only in a hidden folder. It works with the SolidCraft that you installed, and downloads no other. It doesn't see your design: save it as STEP first.",
         "words": 1058,
         "fingerprints": {
@@ -382,7 +382,7 @@
         "pages": [
           "SKILL.md"
         ],
-        "about": "The FreeCAD on the person's computer, for parts that they keep working on there. Read it before you use one of its tools. Draw new parts with Open Maker's own tools, and use FreeCAD only when the person asks for it. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "The FreeCAD on the person's computer, for parts that they keep working on there. Read it before you use one of its tools. Use FreeCAD when the person asks for it, or when it fits the part better than Open Maker's own tools. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "Once allowed, it runs any Python in FreeCAD, so it can read, change and delete your files. It doesn't see your design: save it as STEP first. Never use its add-on older than 0.1.25: through it, a web page could run Python.",
         "words": 1980,
         "fingerprints": {
@@ -444,7 +444,7 @@
           "references/errors-and-limits.md",
           "references/vba-fallback.md"
         ],
-        "about": "The SolidWorks on the person's PC, for parts and drawings that they keep working on there. Read it before you use one of its tools: first `search_tools`, then `call_tool`. Draw new parts with Open Maker's own tools, and use SolidWorks only when the person asks for it. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "The SolidWorks on the person's PC, for parts and drawings that they keep working on there. Read it before you use one of its tools: first `search_tools`, then `call_tool`. Use SolidWorks when the person asks for it, or when it fits the part better than Open Maker's own tools. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "Only on Windows. Its makers use SolidWorks 2026, older ones may work. Your AI can change and save files there, and run macros, so it can do whatever you can. It doesn't see your design in Open Maker: save it as STEP first. Dassault Systèmes didn't make it.",
         "words": 4617,
         "fingerprints": {
@@ -512,7 +512,7 @@
           "verification.md",
           "recovery.md"
         ],
-        "about": "The Rhino on the person's computer, for free shapes that they keep working on there. Read it before you use one of its tools. Draw new parts with Open Maker's own tools, and use Rhino only when the person asks for it. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "The Rhino on the person's computer, for free shapes that they keep working on there. Read it before you use one of its tools. Use Rhino when the person asks for it, or when it fits the part better than Open Maker's own tools. Ask before you delete or overwrite something. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "Once allowed, your AI can run any script in Rhino, so it can read, change and delete your files. It doesn't see your design in Open Maker: save it as STEP first. McNeel, who make Rhino, didn't make it.",
         "words": 1890,
         "fingerprints": {
@@ -583,7 +583,7 @@
         "pages": [
           "SKILL.md"
         ],
-        "about": "The OpenSCAD on the person's computer, for parts that they want as a script of their own. Read it before you use one of its tools, and only when the person asks for it. Give `workspace` and every file a full path in the person's Downloads folder, and say where it is. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "The OpenSCAD on the person's computer, for parts that they want as a script of their own. Read it before you use one of its tools. Use it when the person asks for it, or when a script fits the part better than Open Maker's own tools. Give `workspace` and every file a full path in the person's Downloads folder, and say where it is. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "It draws in OpenSCAD, not in Open Maker, so its parts have no sliders here. It reads and writes files only in your Downloads folder.",
         "words": 2313,
         "fingerprints": {
@@ -812,7 +812,7 @@
           "SKILL.md",
           "scenes.md"
         ],
-        "about": "Bob, a modeler with a small language of its own that also draws realistic pictures. Read it before you use one of its tools, and call `spec` first. Use it only when the person asks for Bob, and draw everything else with Open Maker's own tools. It counts in metres. Its files go to the person's Downloads folder: tell them the full path. If its tools are missing, the person has not allowed it, or their AI can't use it.",
+        "about": "Bob, a modeler with a small language of its own that also draws realistic pictures. Read it before you use one of its tools, and call `spec` first. Use it when the person asks for Bob, or when it fits the part better than Open Maker's own tools. It counts in metres. Its files go to the person's Downloads folder: tell them the full path. If its tools are missing, the person has not allowed it, or their AI can't use it.",
         "note": "It draws in its own engine, not in Open Maker, so its parts have no sliders here. Its files go to your Downloads folder, but it can read and write others, too. You install Bob yourself, so it is the version that you chose.",
         "words": 838,
         "fingerprints": {

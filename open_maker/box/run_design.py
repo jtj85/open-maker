@@ -274,6 +274,82 @@ class Rounding:
 ROUNDING_HERE = Rounding()
 
 
+MOST_TRIANGLES = 5000  # of a brought STL: each becomes a face of its own, and more take longer than a person waits
+_READ: dict = {}  # what was brought, by its file: a slider draws the same program again and again
+
+
+def _brought(files: dict):  # noqa: ANN202
+    """``brought(name)`` for the program: a part that was made elsewhere, where it lay in its file.
+
+    The program names it and never opens it: only the files that the request lists are read, and only as shapes.
+    """
+
+    def brought(name):  # noqa: ANN001, ANN202
+        from build123d import Part
+        from OCP.TopLoc import TopLoc_Location  # pyright: ignore[reportAttributeAccessIssue]
+
+        if not isinstance(name, str) or name not in files:
+            raise ValueError("brought() takes the name that `bring_part` gave, written out in the program.")
+        file = files[name]
+        if file not in _READ:
+            _READ[file] = _from_step(file) if name.endswith(".step") else _from_stl(file)
+        return Part(_READ[file].Located(TopLoc_Location()))  # its own place, so moving one leaves the next where it lay
+
+    return brought
+
+
+def _from_step(file: str):  # noqa: ANN202
+    from build123d import Compound, Solid
+    from OCP.IFSelect import IFSelect_RetDone  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.STEPControl import STEPControl_Reader  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopAbs import TopAbs_SOLID  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopExp import TopExp_Explorer  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopoDS import TopoDS
+
+    reader = STEPControl_Reader()
+    if reader.ReadFile(file) != IFSelect_RetDone:
+        raise ValueError("The STEP file that was brought could not be read.")
+    reader.TransferRoots()
+    solids, found = [], TopExp_Explorer(reader.OneShape(), TopAbs_SOLID)
+    while found.More():
+        solids.append(Solid(TopoDS.Solid_s(found.Current())))
+        found.Next()
+    if not solids:
+        raise ValueError("The STEP file that was brought holds no solid.")
+    return Compound(solids).wrapped
+
+
+def _from_stl(file: str):  # noqa: ANN202
+    from build123d import Compound, Solid
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.RWStl import RWStl  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.StlAPI import StlAPI_Reader  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopAbs import TopAbs_SHELL  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopExp import TopExp_Explorer  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopoDS import TopoDS, TopoDS_Shape  # pyright: ignore[reportAttributeAccessIssue]
+
+    mesh, faces = RWStl.ReadFile_s(file), TopoDS_Shape()
+    if mesh is None or not mesh.NbTriangles():
+        raise ValueError("The STL file that was brought could not be read.")
+    if mesh.NbTriangles() > MOST_TRIANGLES:
+        raise ValueError(f"The STL file that was brought has {mesh.NbTriangles()} triangles, and {MOST_TRIANGLES} are the most. Bring the part as a STEP file.")
+    if not StlAPI_Reader().Read(faces, file):
+        raise ValueError("The STL file that was brought could not be read.")
+    sewing = BRepBuilderAPI_Sewing(1e-3)
+    sewing.Add(faces)
+    sewing.Perform()
+    solids, shells = [], TopExp_Explorer(sewing.SewedShape(), TopAbs_SHELL)
+    while shells.More():
+        made = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(shells.Current()))
+        if made.IsDone():
+            solid = made.Solid()
+            solids.append(Solid(solid if Solid(solid).volume > 0 else solid.Reversed()))  # inside out, as its triangles were turned
+        shells.Next()
+    if not solids:
+        raise ValueError("The STL file that was brought is not closed, so it is no solid. Bring the part as a STEP file.")
+    return Compound(solids).wrapped
+
+
 def main(argv: list[str], sizes: dict | None = None) -> int:
     """Draw what the request says. ``sizes``: the same program once more, roughly, with these."""
 
@@ -285,7 +361,7 @@ def main(argv: list[str], sizes: dict | None = None) -> int:
         output = request["stl"]
         ROUNDING_HERE.begin()
         ROUNDING_HERE.apply()
-        namespace = {"__builtins__": SAFE_BUILTINS, "__name__": "custom_cad"}
+        namespace = {"__builtins__": {**SAFE_BUILTINS, "brought": _brought(request.get("brought") or {})}, "__name__": "custom_cad"}
         exec(compile(source, "<custom CAD>", "exec"), namespace, namespace)  # noqa: S102 - source passed the parent AST policy
         given, parts = namespace["build"](params), None
         if isinstance(given, dict):

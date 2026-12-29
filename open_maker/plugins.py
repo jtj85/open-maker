@@ -23,6 +23,7 @@ Each plugin carries one of three marks. The mark comes from here and never from 
 
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import re
@@ -180,6 +181,7 @@ class Plugins:
             "note": str(more.get("note") or "")[:400],
             "tried": str(more.get("tried") or "")[:400],
             "sign": str(more.get("sign") or "")[:20],
+            "picture": _picture(root) if root and not listed else "",
             "version": str(about.get("version") or "")[:40],
             "by": str(author.get("name") if isinstance(author, dict) else author or "")[:80],
             "license": str(about.get("license") or "not stated")[:40],
@@ -632,8 +634,22 @@ def _theme(root: Path) -> dict[str, Any] | None:
         return None
 
 
+# The picture of one that isn't on our list, in its topmost folder. The page shows it as a picture and nothing else, so nothing in it runs.
+ICONS = {"icon.png": "image/png", "icon.webp": "image/webp", "icon.svg": "image/svg+xml"}
+MAX_ICON_BYTES = 200_000
+
+
+@lru_cache(maxsize=64)  # a plugin's folder never changes: a new version gets a new one
+def _picture(root: Path) -> str:
+    for name, kind in ICONS.items():
+        with contextlib.suppress(OSError):
+            if not (root / name).is_symlink() and 0 < (root / name).stat().st_size <= MAX_ICON_BYTES:
+                return f"data:{kind};base64,{base64.b64encode((root / name).read_bytes()).decode('ascii')}"
+    return ""
+
+
 def _is_page(path: str) -> bool:
-    return path == THEME or (path.startswith("skills/") and path.endswith(".md")) or path.upper().startswith("LICENSE")
+    return path in ICONS or path == THEME or (path.startswith("skills/") and path.endswith(".md")) or path.upper().startswith("LICENSE")
 
 
 def _in_words(what: dict[str, Any]) -> str:

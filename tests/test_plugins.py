@@ -141,6 +141,14 @@ def test_one_from_github_is_pinned_marked_and_read(tmp_path: Path) -> None:
     assert "threads" not in mine.for_the_ai() and left(mine) == []
 
 
+def test_one_from_elsewhere_may_bring_its_own_picture(tmp_path: Path) -> None:
+    mine, _ = plugins(tmp_path, {**FILES, "icon.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>", "icon.png": "x" * 300_000})
+    threads = one(install(mine, None, "somebody/threads"), "threads")
+    assert threads["picture"].startswith("data:image/svg+xml;base64,")  # the one that is too large is passed over
+    mine, _ = plugins(tmp_path / "none")
+    assert one(install(mine, None, "somebody/threads"), "threads")["picture"] == ""
+
+
 def test_from_any_address_the_stricter_way_stays(tmp_path: Path) -> None:
     mine, _ = plugins(tmp_path, LOOSE)
     with pytest.raises(MakerError, match="plugin.json is missing"):

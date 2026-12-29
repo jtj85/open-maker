@@ -31,7 +31,7 @@ from typing import Any
 
 from .. import hosted
 from ..words import understood
-from . import box_linux
+from . import box_linux, elsewhere
 from .errors import MakerError
 
 WINDOWS, LINUX = sys.platform == "win32", sys.platform.startswith("linux")
@@ -392,7 +392,7 @@ class Box:
         return self._said()
 
     def _hand_over(self, code: str, params: dict[str, float], **more: str) -> None:
-        self._request.write_text(json.dumps({"code": code, "params": params, "stl": str(self.stl), **more}), encoding="utf-8")
+        self._request.write_text(json.dumps({"code": code, "params": params, "stl": str(self.stl), "brought": elsewhere.hand_over(code, self.root), **more}), encoding="utf-8")
 
     def _said(self) -> dict[str, Any]:
         ended = self._process.returncode
