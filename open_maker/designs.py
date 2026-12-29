@@ -58,7 +58,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .engine import Drawing
+from .engine import Drawing, elsewhere
 from .engine.box import MAX_STL_BYTES
 from .engine.errors import MakerError
 from .engine.geometry import is_number, size_mm
@@ -896,6 +896,7 @@ class Designs:
             write(folder / "part.py", drawn.program)
             write(folder / "part.stl", drawn.stl)
             write(folder / "version.json", as_json(about))
+            elsewhere.keep(drawn.program, folder)
             design.versions.append({"number": number, "why": why, "made_at": made_at})
             design.shown = number
             design.unsaved.pop(str(saves), None)

@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from ..parts.proven import together
-from . import Drawing, Rough, never
-from .box import MAX_STL_BYTES, Box, Boxes, left, why_not
+from . import Drawing, Rough, elsewhere, never
+from .box import MAX_STL_BYTES, Box, Boxes, OutOfTime, left, why_not
 from .errors import MakerError
 from .live import Live
 from .program import params_for, safe_traceback, source, validate_source
@@ -77,7 +77,12 @@ def _asked(program: Any, sizes: Any) -> tuple[str, dict[str, Any], dict[str, flo
 
 
 def _drawn(box: Box, code: str, values: dict[str, float], stopped: Callable[[], bool], step_name: str = "") -> dict[str, Any]:
-    said = box.draw(code, values, stopped, step_name)
+    try:
+        said = box.draw(code, values, stopped, step_name)
+    except OutOfTime as exc:
+        if any(name.endswith(".stl") for name in elsewhere.asked_for(code)):
+            raise MakerError(422, "too_slow", "The drawing took too long, so it was stopped. The STL that was brought is too fine for it: each of its triangles is a face. Bring the part as a STEP file, or return the STL as it is, without cuts.") from exc
+        raise
     if not said.get("ok"):
         what = said.get("exception") if isinstance(said.get("exception"), str) else "Error"
         where = said.get("traceback") if isinstance(said.get("traceback"), str) else ""

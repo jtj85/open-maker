@@ -10,6 +10,8 @@ import ast
 import hashlib
 import re
 import shutil
+import tempfile
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -22,6 +24,46 @@ if TYPE_CHECKING:
 MOST_BYTES = 60_000_000
 NAME = re.compile(r"[0-9a-f]{16}\.(?:stl|step)\Z")
 folder: Path | None = None  # where they are kept. The server says so when it starts
+designs: Callable[[], Iterable[Path]] = tuple  # the folders of all designs: each keeps a copy of its parts beside its versions
+NOT_THEIRS = ("appdata", "library", "programdata", "windows")  # where programs keep their settings and keys
+
+
+def _theirs(file: Path) -> bool:
+    """Among the person's own files, or where programs put what they have just made."""
+
+    file = file.resolve()
+    return file.is_relative_to(Path(tempfile.gettempdir()).resolve()) or not any(part.startswith(".") or part.casefold() in NOT_THEIRS for part in file.parts[1:-1])
+
+
+def _named(file: Path) -> bool:
+    """It is what its name says: the name was made from its content."""
+
+    try:
+        return not file.is_symlink() and file.stat().st_size <= MOST_BYTES and hashlib.sha256(file.read_bytes()).hexdigest()[:16] == file.stem
+    except OSError:
+        return False
+
+
+def keep(code: str, beside: Path) -> None:
+    """A copy of each part goes with the version that uses it, so the design draws on another computer as well."""
+
+    for name in asked_for(code):
+        if NAME.match(name) and folder and (folder / name).is_file():
+            shutil.copyfile(folder / name, beside / name)
+
+
+def _found(name: str) -> Path | None:
+    """Here, or in a design that came from elsewhere with its parts."""
+
+    if not NAME.match(name) or folder is None:
+        return None
+    if not (folder / name).is_file():
+        for copy in (copy for design in designs() for copy in design.glob(f"*/{name}")):
+            if _named(copy):
+                folder.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(copy, folder / name)
+                break
+    return folder / name if (folder / name).is_file() else None
 
 
 def bring(path: Any) -> tuple[str, Shape]:
@@ -36,8 +78,8 @@ def bring(path: Any) -> tuple[str, Shape]:
     kind = {"stp": "step"}.get(ending, ending)
     if kind not in ("stl", "step"):
         raise MakerError(415, "unknown_kind", "Only an STL or a STEP file can be brought.")
-    if not file.is_absolute() or not file.is_file():
-        raise MakerError(404, "no_file", "There is no file at this path. Give its full path.")
+    if not file.is_absolute() or not file.is_file() or not _theirs(file):
+        raise MakerError(404, "no_file", "There is no file at this path among the person's own files. Give its full path.")
     if file.stat().st_size > MOST_BYTES:
         raise MakerError(413, "too_large", f"It is larger than {MOST_BYTES // 1_000_000} MB.")
     shape = reading.model(file, kind)
@@ -59,7 +101,8 @@ def hand_over(code: str, into: Path) -> dict[str, str]:
 
     copies = {}
     for name in asked_for(code):
-        if not NAME.match(name) or folder is None or not (folder / name).is_file():
+        kept = _found(name)
+        if kept is None:
             raise MakerError(422, "no_part", f"There is no part “{name[:40]}” on this computer. Bring its file with `bring_part`, and use the name that it gives.")
-        copies[name] = shutil.copyfile(folder / name, into / name).as_posix()
+        copies[name] = shutil.copyfile(kept, into / name).as_posix()
     return copies

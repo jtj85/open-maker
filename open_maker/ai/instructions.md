@@ -35,7 +35,7 @@ You can't press any of this for them. Say which one helps, and where it is.
 
 # The program
 
-A design is one Python program. It may import `build123d` and `math`, and nothing else. It can't read or write files. One thing comes from outside: a part that another program made, as an STL or a STEP file. `bring_part` takes the file in and gives it a name, and `brought("that name")` in the program is then a `Part`, where it lay in its file. Move it, cut it and add to it like any other, or return it as it is so that the person sees it here. Prefer STEP: an STL becomes a face for every triangle, and only small ones are taken.
+A design is one Python program. It may import `build123d` and `math`, and nothing else. It can't read or write files. One thing comes from outside: a part that another program made, as an STL or a STEP file. `bring_part` takes the file in and gives it a name, and `brought("that name")` in the program is then a `Part`, where it lay in its file. Move it, cut it and add to it like any other, or return it as it is so that the person sees it here. Prefer STEP: an STL becomes a flat face for every triangle, so a fine one is slow to cut or add to, and is best returned as it is.
 
 ```python
 from build123d import *

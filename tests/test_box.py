@@ -339,7 +339,7 @@ def test_without_a_locked_box_nothing_is_drawn(monkeypatch: pytest.MonkeyPatch) 
     [
         ((400, 500, 900), 3, 0),  # small: the finest
         ((31_170, 40_374, 93_374), 2, 1),  # a rippled cup: the finest is not even tried
-        ((40_000, 40_000, 40_000), 3, 0),  # a sign full of letters, all flat: the finest fits
+        ((40_000, 40_000, 40_000), 2, 1),  # a sign full of letters, all flat: every step gives the same mesh, so the second is the last
         ((58_000, 70_000, 150_000), 3, 2),  # too many already at the second step, so the first is made again
     ],
 )

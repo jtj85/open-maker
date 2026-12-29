@@ -58,7 +58,22 @@ def test_a_program_gets_only_what_was_brought(engine: Native, parts: Path, asked
 def test_only_models_are_brought_and_only_from_a_full_path(parts: Path) -> None:
     (parts / "words.stl").write_text("not a shape")
     (parts / "notes.txt").write_text("words")
-    for path, says in ((parts / "notes.txt", "Only an STL"), (Path("box.stl"), "full path"), (parts / "none.step", "full path"), (parts / "words.stl", "No shape")):
+    hidden = Path.home() / ".ssh" / "box.stl"  # also when there is none: nothing says whether a file is there
+    for path, says in ((parts / "notes.txt", "Only an STL"), (Path("box.stl"), "full path"), (parts / "none.step", "full path"), (hidden, "own files"), (parts / "words.stl", "No shape")):
         with pytest.raises(MakerError, match=says):
             elsewhere.bring(str(path))
     assert not (parts / "parts").exists()  # nothing was kept
+
+
+def test_a_design_takes_its_parts_along(engine: Native, parts: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    name, _ = elsewhere.bring(str(_stl(parts / "box.stl")))
+    version = parts / "designs" / "tray" / "1"
+    version.mkdir(parents=True)
+    elsewhere.keep(USES.replace("NAME", name), version)
+    monkeypatch.setattr(elsewhere, "folder", parts / "another computer")
+    monkeypatch.setattr(elsewhere, "designs", lambda: [version.parent])
+    assert engine.draw(USES.replace("NAME", name)).parts  # found in the design, and it is what its name says
+    (parts / "another computer" / name).unlink()
+    (version / name).write_bytes(b"something else under its name")
+    with pytest.raises(MakerError, match="no part"):
+        engine.draw(USES.replace("NAME", name))

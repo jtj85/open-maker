@@ -96,7 +96,7 @@ class Maker:
         self.moving = Moving(self.engine, self.designs)
         self.plays = Plays(self.engine, self.designs)
         self.brought = brought.Brought(self.designs, self.settings.folder)
-        elsewhere.folder = self.settings.folder / "parts"
+        elsewhere.folder, elsewhere.designs = self.settings.folder / "parts", self.designs._paths  # noqa: SLF001
         self.plugins = Plugins(self.settings, own_computer=not hosted.on())
         self.filaments = Filaments(self.settings, self.designs)
         self.plugins.build_in(CARD, lambda: self.filaments.on, self.filaments.switch)

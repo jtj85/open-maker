@@ -62,6 +62,7 @@ SAFE_BUILTINS = {
 EXPORT_STEPS = ((0.01, 0.1), (0.02, 0.2), (0.03, 0.35))
 PLENTY_OF_TRIANGLES = 60_000
 ROUGH = (0.06, 0.35)  # while somebody moves a slider: seen for a moment, and never kept
+MANY_FLAT = 2000
 
 
 def _mesh(part, deviation: float, angle: float) -> int:  # noqa: ANN001
@@ -77,8 +78,16 @@ def _mesh(part, deviation: float, angle: float) -> int:  # noqa: ANN001
 
     BRepTools.Clean_s(part.wrapped)  # the kernel would otherwise keep a finer mesh it already has
     BRepMesh_IncrementalMesh(part.wrapped, deviation, False, angle, True)
-    meshes = (BRep_Tool.Triangulation_s(face.wrapped, TopLoc_Location()) for face in part.faces())
-    return sum(mesh.NbTriangles() for mesh in meshes if mesh is not None)
+    from OCP.TopAbs import TopAbs_FACE  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopExp import TopExp_Explorer  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopoDS import TopoDS  # pyright: ignore[reportAttributeAccessIssue]
+
+    triangles, faces = 0, TopExp_Explorer(part.wrapped, TopAbs_FACE)  # one by one in the kernel: a brought STL has a face for every triangle
+    while faces.More():
+        mesh = BRep_Tool.Triangulation_s(TopoDS.Face_s(faces.Current()), TopLoc_Location())
+        triangles += mesh.NbTriangles() if mesh is not None else 0
+        faces.Next()
+    return triangles
 
 
 def _export(part, path: str, rough: bool = False, plenty: int = PLENTY_OF_TRIANGLES) -> bool:  # noqa: ANN001
@@ -100,6 +109,8 @@ def _export(part, path: str, rough: bool = False, plenty: int = PLENTY_OF_TRIANG
         chosen = step
         if triangles > 0.6 * plenty and triangles > 1.1 * before:
             break  # a round shape: the next step makes about twice as many, so it would only be thrown away
+        if triangles == before > MANY_FLAT:
+            break  # flat faces only, such as a brought STL: every step gives this very mesh, and each takes as long
         before = triangles  # a shape of flat faces has as many at every step, and gets the finest
     if step != chosen:
         _mesh(part, *chosen)
@@ -274,7 +285,7 @@ class Rounding:
 ROUNDING_HERE = Rounding()
 
 
-MOST_TRIANGLES = 5000  # of a brought STL: each becomes a face of its own, and more take longer than a person waits
+MOST_TRIANGLES = 2_000_000  # of a brought STL, for the memory's sake. How fine one may be is decided by the time that a drawing gets
 _READ: dict = {}  # what was brought, by its file: a slider draws the same program again and again
 
 
@@ -320,33 +331,61 @@ def _from_step(file: str):  # noqa: ANN202
 
 
 def _from_stl(file: str):  # noqa: ANN202
-    from build123d import Compound, Solid
-    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing  # pyright: ignore[reportAttributeAccessIssue]
-    from OCP.RWStl import RWStl  # pyright: ignore[reportAttributeAccessIssue]
-    from OCP.StlAPI import StlAPI_Reader  # pyright: ignore[reportAttributeAccessIssue]
-    from OCP.TopAbs import TopAbs_SHELL  # pyright: ignore[reportAttributeAccessIssue]
-    from OCP.TopExp import TopExp_Explorer  # pyright: ignore[reportAttributeAccessIssue]
-    from OCP.TopoDS import TopoDS, TopoDS_Shape  # pyright: ignore[reportAttributeAccessIssue]
+    """A flat face for every triangle. Neighbours share their edges from the start: sewing them together afterwards takes minutes."""
 
-    mesh, faces = RWStl.ReadFile_s(file), TopoDS_Shape()
+    from build123d import Compound, Solid
+    from OCP.BRep import BRep_Builder  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.BRepBuilderAPI import (  # pyright: ignore[reportAttributeAccessIssue]
+        BRepBuilderAPI_MakeEdge,  # pyright: ignore[reportAttributeAccessIssue]
+        BRepBuilderAPI_MakeFace,  # pyright: ignore[reportAttributeAccessIssue]
+        BRepBuilderAPI_MakeSolid,  # pyright: ignore[reportAttributeAccessIssue]
+        BRepBuilderAPI_MakeVertex,  # pyright: ignore[reportAttributeAccessIssue]
+        BRepBuilderAPI_MakeWire,  # pyright: ignore[reportAttributeAccessIssue]
+    )
+    from OCP.RWStl import RWStl  # pyright: ignore[reportAttributeAccessIssue]
+    from OCP.TopoDS import TopoDS, TopoDS_Shell  # pyright: ignore[reportAttributeAccessIssue]
+
+    mesh = RWStl.ReadFile_s(file)
     if mesh is None or not mesh.NbTriangles():
         raise ValueError("The STL file that was brought could not be read.")
     if mesh.NbTriangles() > MOST_TRIANGLES:
-        raise ValueError(f"The STL file that was brought has {mesh.NbTriangles()} triangles, and {MOST_TRIANGLES} are the most. Bring the part as a STEP file.")
-    if not StlAPI_Reader().Read(faces, file):
-        raise ValueError("The STL file that was brought could not be read.")
-    sewing = BRepBuilderAPI_Sewing(1e-3)
-    sewing.Add(faces)
-    sewing.Perform()
-    solids, shells = [], TopExp_Explorer(sewing.SewedShape(), TopAbs_SHELL)
-    while shells.More():
-        made = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(shells.Current()))
-        if made.IsDone():
-            solid = made.Solid()
-            solids.append(Solid(solid if Solid(solid).volume > 0 else solid.Reversed()))  # inside out, as its triangles were turned
-        shells.Next()
-    if not solids:
+        raise ValueError(f"The STL file that was brought has {mesh.NbTriangles()} triangles, which is more than the memory holds as faces. Bring the part as a STEP file.")
+    corners = [BRepBuilderAPI_MakeVertex(mesh.Node(one)).Vertex() for one in range(1, mesh.NbNodes() + 1)]
+    edges, used, of = {}, {}, list(range(len(corners) + 1))  # of: the piece that a corner belongs to, as far as is known
+
+    def piece(corner: int) -> int:
+        while of[corner] != corner:
+            of[corner] = corner = of[of[corner]]
+        return corner
+
+    def edge(a: int, b: int):  # noqa: ANN202
+        low = (min(a, b), max(a, b))
+        used[low] = used.get(low, 0) + 1
+        of[piece(a)] = piece(b)
+        if low not in edges:
+            edges[low] = BRepBuilderAPI_MakeEdge(corners[low[0] - 1], corners[low[1] - 1]).Edge()
+        return TopoDS.Edge_s(edges[low] if low == (a, b) else edges[low].Reversed())
+
+    faces = []
+    for one in range(1, mesh.NbTriangles() + 1):
+        a, b, c = mesh.Triangle(one).Get()
+        if len({a, b, c}) == 3:  # one without an area closes nothing
+            face = BRepBuilderAPI_MakeFace(BRepBuilderAPI_MakeWire(edge(a, b), edge(b, c), edge(c, a)).Wire(), True)
+            if face.IsDone():
+                faces.append((a, face.Face()))
+    if not faces or any(times != 2 for times in used.values()):
         raise ValueError("The STL file that was brought is not closed, so it is no solid. Bring the part as a STEP file.")
+    builder, shells = BRep_Builder(), {}
+    for corner, face in faces:
+        if piece(corner) not in shells:
+            shells[piece(corner)] = TopoDS_Shell()
+            builder.MakeShell(shells[piece(corner)])
+        builder.Add(shells[piece(corner)], face)
+    solids = []
+    for shell in shells.values():
+        shell.Closed(True)
+        solid = BRepBuilderAPI_MakeSolid(shell).Solid()
+        solids.append(Solid(solid if Solid(solid).volume > 0 else solid.Reversed()))  # inside out, as its triangles were turned
     return Compound(solids).wrapped
 
 
