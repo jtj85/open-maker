@@ -13,6 +13,7 @@ import "./start/start.css";
 import "./atwork/atwork.css";
 import "./themes/themes.css";
 import "./small.css";
+import { startLanguage } from "./lang/language";
 import { watchTheComputer } from "./start/look";
 
 watchTheComputer();
@@ -25,3 +26,4 @@ createRoot(document.getElementById("root")!).render(
     </Guard>
   </StrictMode>,
 );
+startLanguage();

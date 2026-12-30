@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { api } from "../api/client";
+import { chooseLanguage, LANGUAGES, useLanguage } from "../lang/language";
 import { evenColumns, useRoom } from "../lib/rows";
 import { chooseLook, useDark, useLook, type Look as Choice } from "../start/look";
 import { add, beginChange, beginOwn, canUndo, choose, DRAFT, endChange, onIn, remove, saveDraft, setColour, takeFromPlugins, throwAway, undoOne, useThemes, type Field } from "./on";
@@ -17,6 +18,7 @@ export function LookSettings() {
   const all = useThemes();
   const look: Look = useDark() ? "dark" : "light";
   const chosen = useLook();
+  const language = useLanguage();
   const [making, setMaking] = useState(false);
   const [told, setTold] = useState<{ says: ReactNode; bad?: boolean } | null>(null);
   const [over, setOver] = useState(false);
@@ -71,6 +73,9 @@ export function LookSettings() {
     <div className="look-settings" data-over={over || undefined} onDragEnter={(event) => event.stopPropagation()} onDragOver={(event) => { event.preventDefault(); event.stopPropagation(); setOver(true); }} onDragLeave={(event) => event.currentTarget.contains(event.relatedTarget as Node) || setOver(false)} onDrop={drop}>
       <div className="choice" role="group" aria-label="Light or dark">
         {CHOICES.map(([one, says]) => <button key={one} type="button" aria-pressed={chosen === one} onClick={() => chooseLook(one)}>{says}</button>)}
+      </div>
+      <div className="choice" role="group" aria-label="Language" translate="no">
+        {LANGUAGES.map(([one, says]) => <button key={one} type="button" lang={one} aria-pressed={language === one} onClick={() => chooseLanguage(one)}>{says}</button>)}
       </div>
 
       {making ? <Own look={look} theme={theme} moved={moved} onSaved={(name) => { setMaking(false); say(`“${name}” is saved, and stands with the others.`); }} onClose={() => setMaking(false)} /> : null}
