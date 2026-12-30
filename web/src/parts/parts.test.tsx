@@ -197,6 +197,7 @@ describe("the list of parts", () => {
     const card = within(screen.getByRole("region", { name: "Parts" }));
     const row = card.getByRole("button", { name: /^Lid/ });
     expect(row).toHaveTextContent("40 × 40 × 7 mm");
+    await userEvent.tab(); // the eye for all of them
     await userEvent.tab(); // folding
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
