@@ -224,13 +224,19 @@ describe("the list of parts", () => {
     expect(card.queryByRole("button", { name: "Show Cloud left" })).toBeNull();
     await userEvent.click(card.getByRole("button", { name: "Show all of Cloud" }));
     expect(card.getByRole("button", { name: "Show all of Cloud" })).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(card.getByRole("button", { name: /^Cloud/ }));
+    expect(card.getByRole("button", { name: "Cloud (3)" })).toBeVisible();
+    await userEvent.click(card.getByRole("button", { name: "Unfold Cloud" }));
     expect(card.getByRole("button", { name: "Show Cloud left" })).toHaveAttribute("aria-pressed", "false");
     expect(card.queryByRole("button", { name: "Show Wall left" })).toBeNull(); // the walls are still folded
     await userEvent.click(card.getByRole("button", { name: "Show Cloud 2" })); // one of them back
     expect(card.getByRole("button", { name: "Show all of Cloud" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(card.getByRole("button", { name: "Show all of Cloud" }));
     await userEvent.click(card.getByRole("button", { name: "Show all of Cloud" }));
+    await userEvent.click(card.getByRole("button", { name: "Show all parts" })); // nothing was hidden: all of them go
+    expect(card.getByRole("button", { name: "Show Roof" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(card.getByRole("button", { name: "Show Roof" }));
+    await userEvent.click(card.getByRole("button", { name: "Show all parts" })); // some are hidden: all come back
+    expect(card.getByRole("button", { name: "Show all of Wall" })).toHaveAttribute("aria-pressed", "true");
     expect(["Cloud left", "Cloud right", "Cloud 2"].map((name) => card.getByRole("button", { name: `Show ${name}` }).getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
   });
 

@@ -3,6 +3,8 @@ import type { Words } from "./say";
 /** Italian. Made from the lists of all that the page and the computer say: a sentence that is missing here stays English. */
 const words: Words = {
   "same": {
+    "Hide all parts": "Nascondi tutti i pezzi",
+    "Show all parts": "Mostra tutti i pezzi",
     "pieces": "pezzi",
     ", and it starts automatically. If you’d rather not wait, you can use the free app right now.": ", e parte automaticamente. Se preferisci non aspettare, puoi usare subito l’app gratuita.",
     ", and this folder is not there right now. If it is on a drive, plug that drive in. If you renamed or moved the folder, or another drive has its name, choose the right one.": ", e questa cartella al momento non c’è. Se è su un’unità, collegala. Se hai rinominato o spostato la cartella, o un’altra unità ha il suo nome, scegli quella giusta.",
@@ -1069,6 +1071,8 @@ const words: Words = {
     "”. It goes when you": "”. Parte quando"
   },
   "like": {
+    "Unfold {0}": "Apri {0}",
+    "Fold {0}": "Chiudi {0}",
     "(From the plugin {0}, written by others.) {1}": "(Dal plugin {0}, scritto da altri.) {1}",
     "(The plugin {0}, written by others.) These are its pages. Read only those that fit, with `page`:": "(Il plugin {0}, scritto da altri.) Queste sono le sue pagine. Leggi solo quelle che servono, con `page`:",
     "(The program of {0}, to go by as far as the message asks for it: ```python {1} ```)": "(Il programma di {0}, da seguire per quanto il messaggio lo richiede: ```python {1} ```)",

@@ -70,6 +70,9 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
       <div className="head">
         <b>Parts</b>
         {unsaved}
+        <button type="button" className="icon-button all" aria-label="Show all parts" aria-pressed={hidden.size < list.length} data-hint={hidden.size ? "Show all parts" : "Hide all parts"} onClick={() => parts.hideSome(list.map((_, at) => at), hidden.size === 0)}>
+          <Icon name={hidden.size === list.length ? "hidden" : "view"} />
+        </button>
         <IconButton icon="unfold" label="Fold the parts away" onClick={() => parts.fold(true)} />
       </div>
       <ul>
@@ -77,11 +80,15 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
           if (kind.at.length === 1) return row(kind.at[0]!);
           const away = kind.at.every((at) => hidden.has(at));
           const shown = unfolded.has(kind.name) || kind.at.some((at) => at === lit || list[at]!.name === painting);
+          const unfold = () => setUnfolded(turned(unfolded, kind.name));
           return (
             <Fragment key={`kind ${kind.name}`}>
               <li className="kind" data-hidden={away || undefined}>
-                <button type="button" className="its-name" aria-expanded={shown} data-hint={shown ? "Fold them away" : "Show each of them"} onClick={() => setUnfolded(turned(unfolded, kind.name))}>
-                  <b><Icon name={shown ? "down" : "fold"} size="small" /> {kind.name} <span>{kind.at.length}</span></b>
+                <button type="button" className="icon-button" aria-label={`${shown ? "Fold" : "Unfold"} ${kind.name}`} aria-expanded={shown} data-hint={shown ? "Fold them away" : "Show each of them"} onClick={unfold}>
+                  <Icon name={shown ? "down" : "fold"} />
+                </button>
+                <button type="button" className="its-name" onClick={unfold}>
+                  <b>{kind.name} ({kind.at.length})</b>
                 </button>
                 <button type="button" className="icon-button" aria-label={`Show all of ${kind.name}`} aria-pressed={!away} data-hint={away ? "Show them all" : "Hide them all"} onClick={() => parts.hideSome(kind.at, !away)}>
                   <Icon name={away ? "hidden" : "view"} />
