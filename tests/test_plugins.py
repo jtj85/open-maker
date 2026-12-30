@@ -619,7 +619,7 @@ def test_a_built_in_one_has_a_switch_and_nothing_to_remove(tmp_path: Path) -> No
 
 def test_only_short_sentences_go_into_every_conversation(tmp_path: Path) -> None:
     told = plugins(tmp_path)[0].for_the_ai()
-    assert "- plugin `pre-3d-print-check`: " in told and "Slant" not in told and len(told.split()) < 160
+    assert "- plugin `pre-3d-print-check`: " in told and "Slant" not in told and len(told.split()) < 200 and "never to read or check a design drawn here" in told
     assert "mains voltage" not in told
 
 

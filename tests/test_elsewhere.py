@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import struct
 from pathlib import Path
 
@@ -94,3 +95,13 @@ def test_a_design_may_have_many_parts(engine: Native) -> None:
     many = "from build123d import *\nPARAMS = {'n': {'value': 30, 'min': 1, 'max': 200, 'step': 1, 'label': 'N'}}\ndef build(p):\n    return {f'block {i}': Pos(i * 12, 0, 0) * Box(10, 10, 10) for i in range(int(p['n']))}\n"
     assert len(engine.draw(many).parts) == 30
     assert len(engine.draw(many, {"n": 120}).parts) == 120
+
+
+def test_with_many_parts_a_check_says_only_what_is_not_good() -> None:
+    from open_maker.turn import MOST_CHECKED, checked
+
+    few = [{"id": "fits-1", "label": "Lid: fits", "status": "good", "says": "It fits."}, {"id": "air-1", "label": "Lid: air", "status": "look", "says": "0.1 mm of air."}]
+    assert json.loads(checked(few)) == few
+    many = [{**few[0], "id": f"fits-{at}", "says": "It fits the printer. " * 20} for at in range(60)] + [few[1]]
+    said = checked(many)
+    assert len(said) < MOST_CHECKED and json.loads(said.partition("\n")[0]) == [few[1]] and "other 60 checks are good" in said

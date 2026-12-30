@@ -43,6 +43,19 @@ BY_HAND = "Program changed by hand"
 # It stands where an AI reads last before it answers. In the instructions alone it was forgotten.
 ONE_SENTENCE = "One sentence of at most 25 words: what is different now, with the numbers. A second one only if they have to measure or do something before they print."
 
+MOST_CHECKED = 8000  # letters of what `check` answers. More is cut off by the agents, and then the AI looks for a way round
+
+
+def checked(rows: list[dict[str, Any]]) -> str:
+    """All of it, or with many parts only what is not good: that is what there is to do."""
+
+    whole = json.dumps(rows, ensure_ascii=False)
+    if len(whole) <= MOST_CHECKED:
+        return whole
+    open_points = [row for row in rows if row["status"] != "good"]
+    return json.dumps(open_points, ensure_ascii=False) + f"\n(The other {len(rows) - len(open_points)} checks are good, and are left out because there are so many.)"
+
+
 Event = tuple[str, dict[str, Any]]
 OVER = object()
 
@@ -463,7 +476,7 @@ class Turn:
         open_points = [row["label"] for row in rows if row["status"] != "good"]
         self.line(f"Checked version {version.number}: " + (f"look at “{'”, “'.join(open_points)}”" if open_points else "nothing found"), "done")
         self.tell("checked", number=version.number, rows=rows)
-        return Answer(json.dumps(rows, ensure_ascii=False))
+        return Answer(checked(rows))
 
     def _read_plugin(self, given: dict[str, Any]) -> Answer:
         name, page = given.get("plugin"), given.get("page")
