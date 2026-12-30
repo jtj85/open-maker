@@ -38,12 +38,16 @@ class Standing(NamedTuple):
 Pairs = dict[tuple[int, int], tuple[Standing, ...]]
 
 
-def standing(one: np.ndarray, other: np.ndarray) -> tuple[Standing, ...]:
-    return tuple(_along(one, other, axis) for axis in range(3))
+MANY = 24  # parts. With more of them there are thousands of pairs, and each is looked at with fewer lines
+FINE, COARSE = 120, 48
 
 
-def _along(one: np.ndarray, other: np.ndarray, axis: int) -> Standing:
-    lines = rays.shared(one, other, axis)
+def standing(one: np.ndarray, other: np.ndarray, fine: int = FINE) -> tuple[Standing, ...]:
+    return tuple(_along(one, other, axis, fine) for axis in range(3))
+
+
+def _along(one: np.ndarray, other: np.ndarray, axis: int, fine: int = FINE) -> Standing:
+    lines = rays.shared(one, other, axis, fine=fine, boxes=(box_of(one), box_of(other)))
     if lines is None:
         return Standing(0, 0, 0)
     ends = []
@@ -58,7 +62,23 @@ def _along(one: np.ndarray, other: np.ndarray, axis: int) -> Standing:
 
 
 def pairs(corners: Sequence[np.ndarray]) -> Pairs:
-    return {(one, other): standing(corners[one], corners[other]) for one in range(len(corners)) for other in range(one + 1, len(corners))}
+    fine = FINE if len(corners) <= MANY else COARSE
+    return {(one, other): standing(corners[one], corners[other], fine) for one in range(len(corners)) for other in range(one + 1, len(corners))}
+
+
+_boxes: dict[int, tuple[np.ndarray, tuple[np.ndarray, np.ndarray]]] = {}
+BOXES_KEPT = 1024
+
+
+def box_of(corners: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The box of a part, found once. A design of ninety parts asks for each of them many thousand times."""
+
+    found = _boxes.get(id(corners))
+    if found is None or found[0] is not corners:
+        if len(_boxes) >= BOXES_KEPT:
+            _boxes.clear()
+        found = _boxes[id(corners)] = (corners, rays.box_of(corners))
+    return found[1]
 
 
 def _ahead(how: Pairs, one: int, other: int, way: str) -> tuple[float, float]:
@@ -74,8 +94,8 @@ def _ahead(how: Pairs, one: int, other: int, way: str) -> tuple[float, float]:
 def best_way(how: Pairs, corners: Sequence[np.ndarray], one: int, others: Sequence[int], wanted: str | None = None) -> tuple[str, float]:
     """The direction in which ``one`` comes off the ``others``, and how much is in its way there. ``wanted``: what its program says."""
 
-    low, high = rays.box_of(corners[one])
-    from_them = (low + high) / 2 - np.mean([np.mean(rays.box_of(corners[other]), axis=0) for other in others], axis=0)
+    low, high = box_of(corners[one])
+    from_them = (low + high) / 2 - np.mean([np.mean(box_of(corners[other]), axis=0) for other in others], axis=0)
     from_them = from_them / max(float(np.linalg.norm(from_them)), 1e-9)
     found = []
     for way, step in WAYS.items():
@@ -92,7 +112,7 @@ def best_way(how: Pairs, corners: Sequence[np.ndarray], one: int, others: Sequen
 def steps(parts: Sequence[Part], corners: Sequence[np.ndarray], how: Pairs, near: Container[tuple[int, int]]) -> list[Step]:
     """``near``: which parts have something to do with each other. The legs of a table stay when its top is off."""
 
-    boxes = [rays.box_of(one) for one in corners]
+    boxes = [box_of(one) for one in corners]
     lowest = min(float(low[2]) for low, _ in boxes)
     # What everything stands on stays where it is.
     stays = min(range(len(parts)), key=lambda one: (parts[one].opens is not None, boxes[one][0][2] > lowest + 1, -float(np.prod(boxes[one][1] - boxes[one][0]))))
@@ -122,9 +142,51 @@ def steps(parts: Sequence[Part], corners: Sequence[np.ndarray], how: Pairs, near
         for other in gone[: gone.index(one)]:
             if stage[other] == stage[one] and ways[other][0] != ways[one][0] and _meet(boxes, one, other, moves[one], np.array(WAYS[ways[other][0]])):
                 stage[one] = stage[other] + 1
+    _spread(boxes, gone, moves, there, air)
     # A stage may have been pushed back, so they are counted anew.
     count = max(stage.values(), default=0) + 1
     return [Step(tuple(float(side) for side in moves[one]), stage.get(one, 0) / count, (stage.get(one, 0) + 1) / count) for one in range(len(parts))]
+
+
+MOST_GROWN = 1.0  # of how far a part is from the middle of its heap
+
+
+def _spread(boxes: Sequence[tuple[np.ndarray, np.ndarray]], gone: Sequence[int], moves: dict[int, np.ndarray], there: dict[int, np.ndarray], air: float) -> None:
+    """Parts that went the same way by as much still stand side by side, as the rooms of a row do. Those go away from each other as well.
+
+    What came off is looked at by its boxes: where two of them are still closer than a little air, the heap they belong to grows from its
+    middle, until there is air between them. A part that never moved doesn't move here either, and nothing is pushed away from it.
+    """
+
+    loose = sorted(gone)
+    now = {one: (boxes[one][0] + there[one], boxes[one][1] + there[one]) for one in loose}
+    middles = {one: (low + high) / 2 for one, (low, high) in now.items()}
+    heap = {one: one for one in loose}
+
+    def root(one: int) -> int:
+        while heap[one] != one:
+            heap[one] = heap[heap[one]]
+            one = heap[one]
+        return one
+
+    needs: dict[int, float] = {}
+    for at, one in enumerate(loose):
+        for other in loose[at + 1 :]:
+            gap = np.maximum(now[one][0], now[other][0]) - np.minimum(now[one][1], now[other][1])
+            if (gap < air / 4).all():
+                # By how much the heap has to grow until there is air between these two, along the axis where that takes least.
+                grows = float(np.min((air / 2 - gap) / np.maximum(np.abs(middles[one] - middles[other]), 1e-6)))
+                heap[root(one)] = root(other)
+                needs[one] = max(needs.get(one, 0.0), grows)
+    heaps: dict[int, list[int]] = {}
+    for one in loose:
+        heaps.setdefault(root(one), []).append(one)
+    for some in heaps.values():
+        if len(some) > 1:
+            middle = np.mean([middles[one] for one in some], axis=0)
+            grows = min(max(needs.get(one, 0.0) for one in some), MOST_GROWN)
+            for one in some:  # what it carries goes along, as on every way of its own
+                moves[one] = np.round(moves[one] + (middles[one] - middle) * grows, 1)
 
 
 def _wanted(part: Part) -> str | None:

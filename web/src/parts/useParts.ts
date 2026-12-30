@@ -26,6 +26,8 @@ export interface Parts {
   apartOrOpen: boolean;
   folded: boolean;
   hide: (at: number) => void;
+  /** All of these at once: hidden, or to be seen again. */
+  hideSome: (at: readonly number[], hidden: boolean) => void;
   light: (at: number | null) => void;
   pull: (apart: number) => void;
   lift: (at: number) => void;
@@ -81,6 +83,7 @@ export function useParts(built: BuiltRevision | null, narrow: boolean): Parts | 
     moved: apart > 0 || open.size > 0 || bent.some((one) => one !== 0),
     folded: folded ?? narrow,
     hide: (at) => change({ hidden: turned(hidden, at), lit: lit === at ? null : lit }),
+    hideSome: (some, away) => change({ hidden: new Set(away ? [...hidden, ...some] : [...hidden].filter((one) => !some.includes(one))), lit: away && lit !== null && some.includes(lit) ? null : lit }),
     light: (at) => change(at === null || at === lit ? { lit: null } : { lit: at, hidden: hidden.has(at) ? turned(hidden, at) : hidden }),
     pull: (far) => change({ apart: far, open: NONE }),
     lift: (at) => change({ open: turned(open, at), apart: 0 }),

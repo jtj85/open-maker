@@ -31,7 +31,7 @@ from open_maker.engine.errors import MakerError
 from open_maker.engine.geometry import binary_stl
 from open_maker.engine.native import Native
 from open_maker.engine.stl import read_stl_bytes
-from open_maker.parts import apart, bed, fit, look, named, save
+from open_maker.parts import apart, bed, fit, look, named, rays, save
 from open_maker.parts.measure import Measured, measure
 from open_maker.parts.named import Part
 from open_maker.parts.proven import together
@@ -256,6 +256,25 @@ def test_two_halves_go_to_the_side_where_they_meet_and_the_legs_of_a_table_stay(
     legs = [Part(f"Leg {at}", box_of((x, y, 0), (x + 5, y + 5, 30))) for at, (x, y) in enumerate([(0, 0), (45, 0), (0, 45), (45, 45)])]
     steps = measure((*legs, Part("Top", box_of((0, 0, 30), (50, 50, 34))))).steps
     assert [step.move for step in steps[:4]] == [(0, 0, 0)] * 4 and steps[4].move[2] > 5
+
+
+def test_rooms_in_a_row_that_come_off_the_same_way_go_away_from_each_other_too() -> None:
+    rooms = [Part(f"Room {at}", box_of((at * 30, 0, 10), (at * 30 + 30, 30, 40))) for at in range(4)]
+    parts = (Part("Ground", box_of((0, 0, 0), (120, 30, 10))), *rooms)
+    found = measure(parts)
+    assert found.steps[0].move == (0, 0, 0) and all(any(step.move) for step in found.steps[1:])
+    far = [rays.box_of(one) for one in apart.pulled(parts, found.corners, found.steps)][1:]
+    for at, one in enumerate(far):
+        for other in far[at + 1 :]:
+            assert (np.maximum(one[0], other[0]) - np.minimum(one[1], other[1])).max() > 5  # air between each two, which stood wall to wall
+    assert apart.box_of(found.corners[0]) is apart.box_of(found.corners[0])  # a box is found once
+
+
+def test_many_parts_are_measured_and_all_but_the_ground_come_off() -> None:
+    rooms = [Part(f"Room {at}", box_of((at % 6 * 30, at // 6 * 30, 10), (at % 6 * 30 + 30, at // 6 * 30 + 30, 40))) for at in range(30)]
+    found = measure((Part("Ground", box_of((0, 0, 0), (180, 150, 10))), *rooms))
+    assert [any(step.move) for step in found.steps] == [False] + [True] * 30
+    assert len(found.fits) < 30 * 31 / 2  # what is far from each other is not looked at for a fit
 
 
 @pytest.mark.parametrize("edge", [[[0, 40, 30], [40, 40, 30]], [[40, 40, 30], [0, 40, 30]]])

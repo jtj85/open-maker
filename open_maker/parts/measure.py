@@ -28,7 +28,11 @@ class Measured(NamedTuple):
 def measure(parts: Sequence[Part]) -> Measured:
     corners = [np.asarray(part.triangles, dtype=np.float64) for part in parts]
     how, fits = apart.pairs(corners), {}
+    boxes = [apart.box_of(one) for one in corners]
     for one, other in how:
+        # Boxes further from each other than surfaces may be have nothing to do with each other. Of ninety parts, most pairs are such.
+        if (np.maximum(boxes[one][0], boxes[other][0]) - np.minimum(boxes[one][1], boxes[other][1]) > fit.REACH_MM).any():
+            continue
         way = apart.best_way(how, corners, other, [one])[0]
         found = fit.between(corners[one], corners[other], np.array(WAYS[way], dtype=np.float64))
         if found.nearest_mm is not None:

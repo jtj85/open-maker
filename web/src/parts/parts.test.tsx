@@ -8,6 +8,7 @@ import { blender, partGeometry } from "../viewer/geometry";
 import { meant } from "../viewer/pick";
 import type { About } from "./about";
 import { asItStands, eachOf, nearest } from "./each";
+import { kinds } from "./kinds";
 import { PartsCard } from "./PartsCard";
 import { beginnings, lifted, partsBetween, poseOf, posesOf, shade, spreadOf, type Moves, type PartOfDesign } from "./pose";
 import { roomBeside } from "./room";
@@ -211,6 +212,26 @@ describe("the list of parts", () => {
     expect(screen.queryByRole("region", { name: "Parts" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "2 parts" }));
     expect(screen.getByRole("region", { name: "Parts" })).toBeVisible();
+  });
+
+  it("puts many parts of one kind under one line, which hides and shows them all", async () => {
+    const names = ["Cloud left", "Cloud right", "Cloud 2", "Wall left", "Wall right", "Roof", "Tower 1", "tower 2"];
+    expect(kinds(names)).toEqual([{ name: "Cloud", at: [0, 1, 2] }, { name: "Wall", at: [3, 4] }, { name: "Roof", at: [5] }, { name: "Tower", at: [6, 7] }]);
+    answers(null, false);
+    render(<Card shown={built("many/1", names.map((name) => part(name, 1)), 8)} />);
+    const card = within(screen.getByRole("region", { name: "Parts" }));
+    expect(card.getByRole("button", { name: "Show Roof" })).toBeVisible(); // the only one of its kind stands as ever
+    expect(card.queryByRole("button", { name: "Show Cloud left" })).toBeNull();
+    await userEvent.click(card.getByRole("button", { name: "Show all of Cloud" }));
+    expect(card.getByRole("button", { name: "Show all of Cloud" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(card.getByRole("button", { name: /^Cloud/ }));
+    expect(card.getByRole("button", { name: "Show Cloud left" })).toHaveAttribute("aria-pressed", "false");
+    expect(card.queryByRole("button", { name: "Show Wall left" })).toBeNull(); // the walls are still folded
+    await userEvent.click(card.getByRole("button", { name: "Show Cloud 2" })); // one of them back
+    expect(card.getByRole("button", { name: "Show all of Cloud" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(card.getByRole("button", { name: "Show all of Cloud" }));
+    await userEvent.click(card.getByRole("button", { name: "Show all of Cloud" }));
+    expect(["Cloud left", "Cloud right", "Cloud 2"].map((name) => card.getByRole("button", { name: `Show ${name}` }).getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
   });
 
   it("shows the colour of each, and where one changes it", async () => {

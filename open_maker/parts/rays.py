@@ -117,10 +117,16 @@ def box_of(corners: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return corners.reshape(-1, 3).min(axis=0), corners.reshape(-1, 3).max(axis=0)
 
 
-def shared(one: np.ndarray, other: np.ndarray, axis: int, reach: float = 0.0, fine: int = 120) -> Lines | None:
-    """Lines along ``axis`` where both parts could be met. With ``reach`` also those that miss one of them by as much."""
+Box = tuple[np.ndarray, np.ndarray]
 
-    (low_a, high_a), (low_b, high_b) = box_of(one), box_of(other)
+
+def shared(one: np.ndarray, other: np.ndarray, axis: int, reach: float = 0.0, fine: int = 120, boxes: tuple[Box, Box] | None = None) -> Lines | None:
+    """Lines along ``axis`` where both parts could be met. With ``reach`` also those that miss one of them by as much.
+
+    ``boxes``: those of the two, when they are known already. To find them takes longer than all the rest when the parts don't meet.
+    """
+
+    (low_a, high_a), (low_b, high_b) = boxes or (box_of(one), box_of(other))
     return grid(axis, np.maximum(low_a, low_b) - reach, np.minimum(high_a, high_b) + reach, fine)
 
 
