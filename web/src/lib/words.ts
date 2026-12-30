@@ -20,10 +20,12 @@ export function onStep(value: number, size: { min: number; max: number; step: nu
 }
 
 /** How many there are, or how far something is turned, is not a length. The programs don't say which it is, so the label has to. */
-const TURNED = /degree|angle|°|twist|percent|%|\bnumber of\b|\bcount\b|how many|\b(hour|minute)s?\b/i;
-const LENGTH = /width|height|length|depth|thick|room|gap|diameter|radius|size|distance|space|spacing|reach|wide|high|deep|long/i;
-const COUNTED = /\b(turns|waves|teeth|holes|storeys|stories|floors|levels|layers|terraces|steps|stairs|rows|columns|sides|corners|segments|flutes|ribs|petals|leaves|spokes|slots|shelves|towers|windows|pens|cables|keys|rings|points|stars|pieces|parts)\b/i;
-export const unitOf = (label: string) => (TURNED.test(label) || (COUNTED.test(label) && !LENGTH.test(label)) ? "" : "mm");
+const TURNED = /degree|angle|°|twist|percent|%|\bnumber of\b|\bcount\b|how many|\b(hour|minute)s?\b|\bgrad[io]\b|\bangolo\b|inclinazion|rotazion|torsion|percentual|\bnumero d|\bquant[ie]\b|\b(ore|minut[oi])\b/i;
+const LENGTH = /width|height|length|depth|thick|room|gap|diameter|radius|size|distance|space|spacing|reach|wide|high|deep|long|larghezza|altezza|lunghezza|profondit|spessore|spazio|gioco|diametro|\braggio\b|misura|dimension|distanza|\b(largo|larga|alto|alta|lungo|lunga|profondo|profonda)\b/i;
+const COUNTED = /\b(turns|waves|teeth|holes|storeys|stories|floors|levels|layers|terraces|steps|stairs|rows|columns|sides|corners|segments|flutes|ribs|petals|leaves|spokes|slots|shelves|towers|windows|pens|cables|keys|rings|points|stars|pieces|parts|moduli|stanze|piani|angoli|torri|finestre|denti|fori|buchi|righe|file|colonne|lati|gradini|scalini|livelli|strati|giri|petali|segmenti|pezzi|parti|ripiani|mensole|raggi|punte|onde|anelli|scomparti|cassetti|gambe|fessure|scanalature|nervature|penne|cavi|chiavi|stelle|porte|merli|pinnacoli|guglie|nuvole|elementi|copie|terrazze|foglie)\b/i;
+/** A few whole things, one more with each step: that is how one counts. Only asked when the label says nothing either way. */
+const counts = (size?: { min: number; max: number; step: number }) => !!size && size.step === 1 && Number.isInteger(size.min) && size.min >= 0 && size.max <= 12;
+export const unitOf = (label: string, size?: { min: number; max: number; step: number }) => (TURNED.test(label) || (COUNTED.test(label) && !LENGTH.test(label)) || (!LENGTH.test(label) && counts(size)) ? "" : "mm");
 
 /** What one might ask for first. One of our pieces says it at the top of its own program, so it fits that piece. */
 export const ideasIn = (code: string) => /^"""[^"]*\nAsk for: ([^"\n]+)/.exec(code)?.[1]?.split("|").map((idea) => idea.trim()) ?? [];
