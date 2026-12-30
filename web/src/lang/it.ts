@@ -3,6 +3,7 @@ import type { Words } from "./say";
 /** Italian. Made from the lists of all that the page and the computer say: a sentence that is missing here stays English. */
 const words: Words = {
   "same": {
+    "pieces": "pezzi",
     ", and it starts automatically. If you’d rather not wait, you can use the free app right now.": ", e parte automaticamente. Se preferisci non aspettare, puoi usare subito l’app gratuita.",
     ", and this folder is not there right now. If it is on a drive, plug that drive in. If you renamed or moved the folder, or another drive has its name, choose the right one.": ", e questa cartella al momento non c’è. Se è su un’unità, collegala. Se hai rinominato o spostato la cartella, o un’altra unità ha il suo nome, scegli quella giusta.",
     ", compared with": ", rispetto a",

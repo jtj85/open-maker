@@ -55,10 +55,11 @@ describe("a size", () => {
 });
 
 it("has a unit only when it is a length", () => {
-  expect(["Turns", "Terraces", "Clock hour", "Number of waves", "Waves around it", "Twist in degrees", "Lean angle", "How many pens"].map((label) => unitOf(label))).toEqual(Array(8).fill(""));
-  expect(["Angoli a L", "Moduli centrali", "Stanze per lato", "Stanze per torre", "Angolo di apertura", "Numero di denti"].map((label) => unitOf(label))).toEqual(Array(6).fill(""));
+  expect(["Turns", "Terraces", "Number of waves", "Waves around it", "How many pens"].map((label) => unitOf(label))).toEqual(Array(5).fill("pieces"));
+  expect(["Clock hour", "Twist in degrees", "Lean angle", "Angolo di apertura"].map((label) => unitOf(label))).toEqual(Array(4).fill(""));
+  expect(["Angoli a L", "Moduli centrali", "Stanze per lato", "Stanze per torre", "Numero di denti"].map((label) => unitOf(label))).toEqual(Array(5).fill("pieces"));
   expect(["Perni per i piedi", "Gioco incastri", "Altezza piani", "Spessore parete", "Larghezza"].map((label) => unitOf(label))).toEqual(Array(5).fill("mm"));
-  expect([unitOf("Drawers", { min: 1, max: 6, step: 1 }), unitOf("Wall", { min: 1, max: 6, step: 0.5 }), unitOf("Depth", { min: 1, max: 6, step: 1 }), unitOf("Body", { min: 20, max: 80, step: 1 })]).toEqual(["", "mm", "mm", "mm"]);
+  expect([unitOf("Drawers", { min: 1, max: 6, step: 1 }), unitOf("Wall", { min: 1, max: 6, step: 0.5 }), unitOf("Depth", { min: 1, max: 6, step: 1 }), unitOf("Body", { min: 20, max: 80, step: 1 })]).toEqual(["pieces", "mm", "mm", "mm"]);
   expect(["Extra room between turns", "Pen hole width", "Wall", "Step height", "Terrace height", "Phone thickness, with case"].map((label) => unitOf(label))).toEqual(Array(6).fill("mm"));
 });
 

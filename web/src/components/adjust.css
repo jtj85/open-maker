@@ -15,7 +15,7 @@
 .entry:hover:has(input:enabled) { background: var(--tile-over); }
 .entry:focus-within { background: var(--tile-over); box-shadow: 0 0 0 2px var(--cobalt); }
 .entry input { width: calc(var(--digits, 3) * 1ch + 2px); height: 100%; padding: 0; border: 0; outline: 0; background: none; font-weight: inherit; text-align: right; }
-.entry em { width: 2.9ch; padding-left: var(--x4); color: var(--soft); font-size: var(--text-small); font-weight: 400; user-select: none; -webkit-user-select: none; }
+.entry em { min-width: 2.9ch; white-space: nowrap; padding-left: var(--x4); color: var(--soft); font-size: var(--text-small); font-weight: 400; user-select: none; -webkit-user-select: none; }
 
 /* The slider is drawn by us and moved by the browser's own, which lies on it unseen: so it can be caught from a little beside it. */
 .slide { --place: calc(var(--at) * (100% - var(--knob-size))); position: relative; grid-column: 1 / -1; height: var(--slider); }

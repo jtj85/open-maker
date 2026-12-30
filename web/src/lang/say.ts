@@ -33,7 +33,8 @@ export function sayer(words: Words): Say {
       if (!values || (fixed < SAYS_LITTLE && values.slice(1).some((value) => value.length > SHORT))) continue;
       return to.replace(VALUE, (_, number: string) => {
         const value = values[numbers.indexOf(Number(number)) + 1] ?? "";
-        return Object.hasOwn(words.same, value) ? words.same[value]! : value;
+        const inside = value.trim();
+        return Object.hasOwn(words.same, inside) ? value.replace(inside, words.same[inside]!) : value;
       });
     }
     return null;

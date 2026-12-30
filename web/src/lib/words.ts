@@ -25,7 +25,13 @@ const LENGTH = /width|height|length|depth|thick|room|gap|diameter|radius|size|di
 const COUNTED = /\b(turns|waves|teeth|holes|storeys|stories|floors|levels|layers|terraces|steps|stairs|rows|columns|sides|corners|segments|flutes|ribs|petals|leaves|spokes|slots|shelves|towers|windows|pens|cables|keys|rings|points|stars|pieces|parts|moduli|stanze|piani|angoli|torri|finestre|denti|fori|buchi|righe|file|colonne|lati|gradini|scalini|livelli|strati|giri|petali|segmenti|pezzi|parti|ripiani|mensole|raggi|punte|onde|anelli|scomparti|cassetti|gambe|fessure|scanalature|nervature|penne|cavi|chiavi|stelle|porte|merli|pinnacoli|guglie|nuvole|elementi|copie|terrazze|foglie)\b/i;
 /** A few whole things, one more with each step: that is how one counts. Only asked when the label says nothing either way. */
 const counts = (size?: { min: number; max: number; step: number }) => !!size && size.step === 1 && Number.isInteger(size.min) && size.min >= 0 && size.max <= 12;
-export const unitOf = (label: string, size?: { min: number; max: number; step: number }) => (TURNED.test(label) || (COUNTED.test(label) && !LENGTH.test(label)) || (!LENGTH.test(label) && counts(size)) ? "" : "mm");
+/** Degrees, a share or the time of a clock: a number that needs no word after it. */
+const BARE = /degree|angle|°|twist|percent|%|\b(hour|minute)s?\b|\bgrad[io]\b|\bangolo\b|inclinazion|rotazion|torsion|percentual|\b(ore|minut[oi])\b/i;
+/** "mm" for a length, "pieces" for what is counted, nothing for an angle. */
+export function unitOf(label: string, size?: { min: number; max: number; step: number }): "" | "mm" | "pieces" {
+  if (BARE.test(label)) return "";
+  return TURNED.test(label) || (COUNTED.test(label) && !LENGTH.test(label)) || (!LENGTH.test(label) && counts(size)) ? "pieces" : "mm";
+}
 
 /** What one might ask for first. One of our pieces says it at the top of its own program, so it fits that piece. */
 export const ideasIn = (code: string) => /^"""[^"]*\nAsk for: ([^"\n]+)/.exec(code)?.[1]?.split("|").map((idea) => idea.trim()) ?? [];
