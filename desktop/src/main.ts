@@ -38,10 +38,12 @@ if ((UNSEEN || ONLY_TRY) && MAC) app.setActivationPolicy("accessory");
 // Without a graphics card that Chromium trusts, as in many a virtual machine, Linux would show nothing in 3D, and the page would break off. With
 // this the processor draws it. Chromium calls it unsafe because of strange pages, and this window shows none but ours.
 if (process.platform === "linux") app.commandLine.appendSwitch("enable-unsafe-swiftshader");
-const folder = ONLY_TRY ? mkdtempSync(join(tmpdir(), "open-maker-try-")) : TRIAL ? join(TRIAL, "window") : join(app.getPath("appData"), "Open Maker", "window");
+/** From the folder of its code, on Windows: somebody's own version. It has a window, an icon and a button in the taskbar of its own, so that it runs beside the app. */
+const OWN = WINDOWS && !app.isPackaged && !TRIAL && !ONLY_TRY && !UNSEEN;
+const folder = ONLY_TRY ? mkdtempSync(join(tmpdir(), "open-maker-try-")) : TRIAL ? join(TRIAL, "window") : join(app.getPath("appData"), OWN ? "Open Maker personale" : "Open Maker", "window");
 mkdirSync(folder, { recursive: true, mode: 0o700 });
 app.setPath("userData", folder);
-if (WINDOWS) app.setAppUserModelId("engineering.afterlight.openmaker"); // as in electron-builder.yml: its button in the taskbar, and its notices
+if (WINDOWS) app.setAppUserModelId(OWN ? "personale.openmaker" : "engineering.afterlight.openmaker"); // as in electron-builder.yml: its button in the taskbar, and its notices
 if (!app.requestSingleInstanceLock()) process.exit(); // `app.exit()` would let the rest run
 
 const kept = new Kept(join(folder, "settings.json"));
@@ -53,7 +55,7 @@ const inside = within ? new Inside(within, join(TRIAL ? home : process.env["LOCA
 /** Open Maker as the installer puts it on this computer. Without it, while one works on it, it is the one of this folder. */
 const brings = inside ? undefined : app.isPackaged ? join(process.resourcesPath, "open-maker") : process.env["OPEN_MAKER_BRINGS"];
 const installed = brings ? new Installed(home, brings, ofThePerson(process.env), log) : null;
-const core = new Core(places(), kept.now.port, { gone: () => show("ended"), again: () => void begin(), taken: () => (installed ?? inside)?.notItsFault() }, Number(process.env["OPEN_MAKER_PATIENCE"]) || undefined);
+const core = new Core(places(), kept.now.port, { gone: () => show("ended"), again: () => void begin(), taken: () => (installed ?? inside)?.notItsFault() }, Number(process.env["OPEN_MAKER_PATIENCE"]) || (OWN ? 180_000 : undefined)); // from its code it starts more slowly, and the computer may be drawing
 if (installed) installed.unfit = kept.now.unfit;
 
 let win: BrowserWindow | null = null;
@@ -295,6 +297,7 @@ function openWindow() {
     minHeight: 640,
     show: !UNSEEN,
     title: "Open Maker",
+    ...(OWN ? { icon: join(HERE, "..", "resources", "personal.ico") } : {}),
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#060b18" : "#f3f1ea", // as start.html
     // The page's own bar is the title bar, and leaves room for the window's buttons (`data-app` in web/src/shell/shell.css).
     titleBarStyle: MAC ? "hiddenInset" : "hidden",
