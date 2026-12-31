@@ -3,6 +3,23 @@ import type { Words } from "./say";
 /** Italian. Made from the lists of all that the page and the computer say: a sentence that is missing here stays English. */
 const words: Words = {
   "same": {
+    "Leaf tray": "Vassoio a foglia",
+    "Phone and pen stand": "Supporto per telefono e penne",
+    "Cable clip for a desk": "Fermacavi da scrivania",
+    "Name tag for a bag": "Targhetta con nome per borsa",
+    "Twisted pen cup": "Portapenne a spirale",
+    "Wavy ring dish": "Piattino ondulato per anelli",
+    "Fluted toothbrush holder": "Portaspazzolini scanalato",
+    "Wave phone stand": "Supporto a onda per telefono",
+    "Stepwell organiser": "Organizer a gradoni",
+    "Clock tower pen holder": "Portapenne torre dell’orologio",
+    "Castle pen holder": "Portapenne castello",
+    "House planter": "Vaso a forma di casa",
+    "Round box with a lid": "Scatola rotonda con coperchio",
+    "Palace lantern, for LED only": "Lanterna palazzo, solo per LED",
+    "Cactus pen holder": "Portapenne cactus",
+    "Marble run": "Pista per biglie",
+    "Robot arm desk lamp": "Lampada da tavolo a braccio robotico",
     "Personal": "Personale",
     "Castle": "Castello",
     "its shape stays the same": "la forma resta uguale",
