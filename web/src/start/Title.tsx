@@ -9,9 +9,10 @@ let printed = false;
 /**
  * The one line of the start page, and the print head that prints it, as on our website: its rail rises a layer at a time while
  * the head shuttles along; then the rail draws back under it, and it rests at the line's end and blinks. Pressed, it prints the
- * line again. For screen readers there is only the line.
+ * line again. In this version it also says when an AI is drawing: then it goes to and fro and its tip glows, and a press
+ * opens that design, or else the last one. For screen readers there is only the line.
  */
-export function Title({ children }: { children: string }) {
+export function Title({ children, working = false, onLast }: { children: string; working?: boolean; onLast?: (() => void) | undefined }) {
   const words = useRef<HTMLSpanElement>(null);
   const gantry = useRef<HTMLSpanElement>(null);
   const running = useRef<Animation[]>([]);
@@ -49,9 +50,9 @@ export function Title({ children }: { children: string }) {
   return (
     <h1>
       <span className="line-printed">
-        <span className="gantry" ref={gantry} aria-hidden="true">
+        <span className="gantry" ref={gantry} aria-hidden="true" data-working={working || undefined}>
           <i className="rail" />
-          <span className="print-head" onClick={print}><Head /></span>
+          <span className="print-head" data-hint={onLast ? (working ? "Your AI is drawing. Press to see it" : "Open your last design") : undefined} onClick={onLast ?? print}><Head /></span>
         </span>
         <span className="words" ref={words}>{children}</span>
       </span>

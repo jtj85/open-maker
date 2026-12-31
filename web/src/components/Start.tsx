@@ -19,6 +19,10 @@ interface StartProps {
   /** The folder that the design will lie in, when it isn't the first one, and how to take that away. */
   into?: string | null;
   onInto?: () => void;
+  /** An AI is drawing one of the designs. */
+  working?: boolean;
+  /** Opens the design that is being drawn, or the last one. Without it there is none yet. */
+  onLast?: (() => void) | undefined;
 }
 
 /** As many stand on the shelf of a large screen; a narrow one shows the first of them (start.css). */
@@ -50,14 +54,14 @@ function OnAPhone() {
 }
 
 /** One line, the box, and designs of ours that open at once. It fits into the window at every size: with less room there are fewer pieces. */
-export function Start({ health, does, onExample, onMore, onSettings, onSend, into = null, onInto }: StartProps) {
+export function Start({ health, does, onExample, onMore, onSettings, onSend, into = null, onInto, working = false, onLast }: StartProps) {
   const ai = health?.ais.find((one) => one.chosen);
   const shelf = health?.examples ?? [];
   const pieces = shelf.slice(0, PIECES);
   const coming = health?.hosted === true && health.version === ""; // their place is kept, so that nothing moves when they come
   return (
     <section className="start" aria-label="A new design">
-      <Title>What should we make?</Title>
+      <Title working={working} onLast={onLast}>What should we make?</Title>
       <div className="lit">
         <Box large of="start" health={health} does={does} working={false} placeholder="Say it in a sentence" spot={null} onSpot={() => undefined} onSettings={onSettings} onSend={onSend} onStop={() => undefined}>
           {into ? <span className="into"><span>in {into}</span> <IconButton icon="close" label={`Not in ${into}`} onClick={onInto} /></span> : null}
