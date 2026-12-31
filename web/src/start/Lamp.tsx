@@ -1,13 +1,15 @@
 import { useEffect, useRef } from "react";
 
 /**
- * A tower of a castle on its cloud beside the box, with a lantern at its top. In this version it stands where the desk lamp of the
+ * A tower of a castle on its cloud beside the box, and the moon above it. In this version it stands where the desk lamp of the
  * original does, and it is still called the lamp. It is decoration, hidden from screen readers, and stands still for whoever asked
  * their computer for less motion. The other one who lives here is the print head: Shelf.tsx.
  */
 
 const SUN = "var(--lamp, #f4c64e)";
 const SKY = "#afc6dc";
+/** A waxing moon, its horns to the right, round the middle of its own drawing. */
+const MOON = "M3 -12A12 12 0 1 0 12 5A10 10 0 0 1 3 -12Z";
 const ROOF = "var(--tower-roof, #3a63d8)";
 const FLAG = "var(--tower-flag, #ff6e50)";
 const PAPER = "var(--sketch-paper)";
@@ -17,7 +19,7 @@ const STAY = [2600, 6400] as const;
 export const lively = () => typeof window.matchMedia !== "function" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * It lights the box. When somebody writes, its light grows and nods. Left alone, the light goes up to the line above now and then, or along the box.
+ * The moon lights the box. When somebody writes, its light grows and nods. Left alone, the light goes up to the line above now and then, or along the box.
  */
 export function Lamp() {
   const lamp = useRef<SVGSVGElement>(null);
@@ -64,19 +66,22 @@ export function Lamp() {
           <stop offset="1" stopColor={SUN} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {/* the light comes from the lantern at the top, and turns with what the tower looks at */}
-      <g transform="translate(26 -13)">
+      {/* the light comes from the moon over the tower, and turns with what it looks at */}
+      <g transform="translate(78 -34)">
         <g className="head">
-          <g transform="rotate(-42)">
-            <path className="light" d="M-7 8L-58 150H58L7 8Z" fill="url(#lamp-light)" />
+          <g transform="rotate(-24)">
+            <path className="light" d="M-9 10L-58 150H58L9 10Z" fill="url(#lamp-light)" />
           </g>
         </g>
+        <path d={MOON} fill={SUN} />
+        <path className="pen" d={MOON} />
+        <path d="M-27 -13l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6ZM24 -22l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1Z" fill={SUN} />
       </g>
       <g>
         <path d={tower} fill={PAPER} />
         <path d={top} fill={PAPER} />
         <path d="M17 -4V-22H35V-4Z" fill={PAPER} />
-        <circle cx="26" cy="-13" r="5.4" fill={SUN} />
+        <path d="M23 -8V-15A3 3 0 0 1 29 -15V-8Z" fill={SKY} />
         <path d={roof} fill={ROOF} />
         <path d="M26 -50V-64" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />
         <path d="M26 -64L40 -59L26 -54Z" fill={FLAG} />
@@ -86,8 +91,8 @@ export function Lamp() {
         <g className="pen">
           <path d={tower} />
           <path d={top} />
-          <path d="M17 -4V-22M35 -4V-22M21 -22V-4M31 -22V-4" />
-          <circle cx="26" cy="-13" r="5.4" />
+          <path d="M17 -4V-22M35 -4V-22" />
+          <path d="M23 -8V-15A3 3 0 0 1 29 -15V-8Z" />
           <path d={roof} />
           <path d="M26 -64L40 -59L26 -54" />
           <path d="M21 97V80A5 5 0 0 1 31 80V97" />
