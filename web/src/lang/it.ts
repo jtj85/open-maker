@@ -985,7 +985,7 @@ const words: Words = {
     "Your AI has a question for you. It stands in the chat.": "La tua IA ha una domanda per te. È scritta nella chat.",
     "Your AI has it from your next message on.": "La tua IA lo ha a partire dal tuo prossimo messaggio.",
     "Your AI has stopped.": "La tua IA si è fermata.",
-    "Your AI is changing it": "La tua IA lo sta modificando",
+    "Your AI is changing it": "La tua IA ci lavora",
     "Your AI is done, without a new version.": "La tua IA ha finito, senza una nuova versione.",
     "Your AI is still working on it and does not stop. Try it again in a moment.": "La tua IA ci sta ancora lavorando e non si ferma. Riprova tra un attimo.",
     "Your AI is still working on this design.": "La tua IA sta ancora lavorando a questo progetto.",
