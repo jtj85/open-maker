@@ -132,7 +132,7 @@ function Dragon({ where }: { where: "front" | "back" }) {
           <path d="M-5 4.4L-7.6 9L-3.4 7.4L-2.6 4.6ZM6.4 2.6L5.6 7.2L9.4 5.2L9 1.8Z" />
           <path className="wing" d={near} />
           <circle cx="22.8" cy="-13.4" r="0.8" fill={PAPER} />
-          <path className="fire" d="M30 -10.6Q35.6 -13.6 41 -11Q37 -9.8 41.4 -6.6Q34.6 -6.2 30 -9.2Z" fill={SUN} />
+          <path className="fire" d="M30 -10.6Q35.6 -13.6 41 -11Q37 -9.8 41.4 -6.6Q34.6 -6.2 30 -9.2Z" fill="#ffb52e" />
         </g>
       </g>
     </g>

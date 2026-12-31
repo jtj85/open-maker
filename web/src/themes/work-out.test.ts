@@ -51,7 +51,7 @@ function chance(seed: number) {
 }
 
 describe("the themes that come with Open Maker", () => {
-  it("are eight, each for day and night", () => expect(Object.values(READY).map(({ name }) => name)).toEqual(["Morning", "Evening", "Garden", "Clay", "Lagoon", "Plum", "Paper", "Slate"]));
+  it("are nine, each for day and night", () => expect(Object.values(READY).map(({ name }) => name)).toEqual(["Morning", "Evening", "Garden", "Clay", "Lagoon", "Plum", "Paper", "Slate", "Castle"]));
 
   for (const [id, theme] of Object.entries(READY)) for (const look of LOOKS) {
     it(`${id} can be read in ${look}, and nothing had to be moved for it`, () => {

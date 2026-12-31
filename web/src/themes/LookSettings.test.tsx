@@ -27,9 +27,9 @@ afterEach(() => {
 });
 
 describe("the look, in the settings", () => {
-  it("chooses light and dark, and one of the eight", async () => {
+  it("chooses light and dark, and one of the nine", async () => {
     render(<LookSettings />);
-    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    expect(screen.getAllByRole("radio")).toHaveLength(9);
     expect(screen.getByRole("radio", { name: "Morning" })).toBeChecked();
     await userEvent.click(screen.getByRole("radio", { name: "Garden" }));
     expect(screen.getByRole("radio", { name: "Garden" })).toBeChecked();
@@ -107,7 +107,7 @@ describe("the look, in the settings", () => {
     expect(screen.getByText("“Dune” is here, and it is on.")).toBeVisible();
     await userEvent.upload(screen.getByLabelText("A file with a theme"), file('{"name": "Dune"}'));
     expect(await screen.findByText(/This is not a theme that Open Maker can use. The file has no “by”/)).toBeVisible();
-    expect(screen.getAllByRole("radio")).toHaveLength(9);
+    expect(screen.getAllByRole("radio")).toHaveLength(10);
   });
 
   it("gives the theme as a file", async () => {

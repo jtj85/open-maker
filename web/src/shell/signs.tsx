@@ -57,8 +57,8 @@ export type PluginSign = (typeof PLUGIN_SIGNS)[number];
 
 export const Sign = ({ name, size }: { name: SignName; size?: SignSize }) => <Drawn d={PATHS[name]} size={size} dots={name === "more"} />;
 
-/** Open Maker is one, on the Mac and on Windows. */
-export const Beta = () => <span className="soon">Beta</span>;
+/** Beside the name: this is somebody's own version, and not the one of Afterlight Engineering. */
+export const Personal = () => <span className="soon">Personal</span>;
 
 /** One sign for everything that isn't there yet. */
 export const Soon = () => <span className="soon">Soon</span>;

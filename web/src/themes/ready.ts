@@ -1,3 +1,4 @@
+import castle from "./ready/castle.json";
 import clay from "./ready/clay.json";
 import evening from "./ready/evening.json";
 import garden from "./ready/garden.json";
@@ -9,7 +10,7 @@ import slate from "./ready/slate.json";
 import type { Look, Theme } from "./theme";
 
 /** Those that come with Open Maker. Each is a file like the one that somebody else would write. */
-export const READY: Record<string, Theme> = { morning, evening, garden, clay, lagoon, plum, paper, slate };
+export const READY: Record<string, Theme> = { morning, evening, garden, clay, lagoon, plum, paper, slate, castle };
 
 /** What everybody begins with: the cream by day and the navy by night, as the stylesheets have them. Here nothing is worked out. */
 export const USUAL: Record<Look, string> = { light: "morning", dark: "evening" };

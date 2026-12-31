@@ -1,0 +1,6 @@
+{
+  "name": "Castle",
+  "by": "",
+  "light": { "ground": "#e6edfb", "paper": "#fcfdff", "text": "#14203f", "accent": "#2452d6", "light": "#ffbe3c", "grid": "#c3d1ee" },
+  "dark": { "ground": "#0a1230", "paper": "#131e47", "text": "#f3f6ff", "accent": "#8ca6ff", "light": "#ffbe3c", "grid": "#34467f" }
+}
