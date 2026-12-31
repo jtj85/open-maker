@@ -196,8 +196,6 @@ export function App() {
   }, []);
   const { does, line, hush } = useActions({ open: design?.id ?? null, onAll, onOpen: open, onGone: () => { maker.begin(); setPanel(null); }, onRename: maker.rename, onSave: maker.save });
   const listed = designs?.find((one) => one.id === design?.id);
-  // For the print head of the start page: the design that an AI is drawing, or else the one that changed last.
-  const lastOne = designs?.find((one) => one.busy) ?? [...(designs ?? [])].sort((one, other) => other.changed_at.localeCompare(one.changed_at))[0];
   const named = useRef<HTMLInputElement>(null);
   const versions = useRef<HTMLButtonElement>(null); // on a phone the menu presses it
   const me = useMe();
@@ -457,7 +455,7 @@ export function App() {
           </>
         ) : (
           <>
-            <Start health={health} does={maker.ai} onExample={example} onMore={() => setPlace("community")} onSettings={() => settings()} onSend={send} into={into ? nameOf(into, folders.roots) : null} onInto={() => setInto(null)} working={!!lastOne?.busy} onLast={lastOne ? () => open(lastOne.id) : undefined} />
+            <Start health={health} does={maker.ai} onExample={example} onMore={() => setPlace("community")} onSettings={() => settings()} onSend={send} into={into ? nameOf(into, folders.roots) : null} onInto={() => setInto(null)} working={!!designs?.some((one) => one.busy)} />
             {now.trouble ? <div className="told" aria-live="polite"><p className="card news red">{now.trouble} <IconButton icon="close" label="Close" onClick={maker.clear} /></p></div> : null}
           </>
         )}

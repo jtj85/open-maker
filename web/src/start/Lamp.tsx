@@ -112,28 +112,27 @@ export function Lamp() {
   );
 }
 
-/** It flies to the right before the tower and back behind it, so it is drawn twice, and one of the two is seen. */
+/**
+ * A shape against the sky, as on a coat of arms: no face and no outline, only what a dragon looks like from far away.
+ * It flies to the right before the tower and back behind it, so it is drawn twice, and one of the two is seen.
+ */
 function Dragon({ where }: { where: "front" | "back" }) {
-  const body = "M-14 4Q-9 -4 -2 0.6Q4 4.6 9.6 -0.4";
-  const wing = "M-4 -0.6Q-7 -8 -10.4 -13Q-4.4 -11.4 -1 -8Q1 -11.6 5.4 -14Q5.6 -6 4 0.8Z";
-  const snout = "M8.6 -4.2Q13.4 -4.6 17.6 -1.6Q18.6 0 17 1.2Q12.8 3.2 8.6 2.6Z";
+  // From the tail along the back and the neck to the horn and the jaws, and back along the belly.
+  const body = "M-30 6C-24 6.4 -19 2.4 -13 1.2C-8 0.2 -4 -1.8 0 -3C5 -4.6 9 -7.2 12 -11.2C13.8 -13.6 16 -15.2 19 -15.2L17.4 -19L21.6 -15.8C24.8 -15.8 27.6 -14.2 29.6 -11.6L25 -11.4L28.4 -9.6L23.4 -9.6C21.8 -9.4 20.6 -8.6 19.6 -7.4C16 -2.6 11 1.2 5 3.2C-1 5.2 -8 4.8 -14 5.2C-20 5.6 -24 8.2 -30 6Z";
+  const tail = "M-29 6.4L-36 1.6L-33.4 6.6L-37 11Z";
+  const near = "M4 -3.4C3 -13 -2 -22 -11 -29C-9.6 -23 -11.6 -18.6 -16 -16.4C-12 -15 -10.8 -11.8 -12.4 -8.6C-8.6 -9.2 -6 -7.2 -5.6 -3.6C-2.4 -4.8 1 -4.4 4 -3.4Z";
+  const far = "M8 -5.6C9.4 -14 7 -22 1.4 -28C1.6 -22.4 -1 -19 -5 -17.4C-1.8 -15 -1.4 -11.8 -3 -9.2C0.8 -9.2 3.4 -7.6 4.4 -4.8Z";
   return (
     <g transform="translate(70 -74)">
       <g className="dragon" data-where={where}>
-        <g className="dragon-turns">
-          <g className="wing">
-            <path d={wing} fill={BRASS} opacity="0.45" />
-            <path className="pen" d={wing} strokeWidth={1.1} />
-            <path className="pen" d="M-1 -8L0.4 -0.4" opacity="0.5" strokeWidth={0.8} />
-          </g>
-          <path d="M-14 4L-20.6 1.6L-17.4 7.4Z" fill={PAPER} stroke="currentColor" strokeWidth={1.1} strokeLinejoin="round" />
-          <path d={body} fill="none" stroke="currentColor" strokeWidth={5.6} strokeLinecap="round" />
-          <path d={body} fill="none" stroke={PAPER} strokeWidth={3.4} strokeLinecap="round" />
-          <path d="M-9.4 -1.2L-8 -4.4L-6 -1.8M-3.6 -0.6L-2 -3.6L0 -0.4" className="pen" strokeWidth={0.9} />
-          <path d={snout} fill={PAPER} stroke="currentColor" strokeWidth={1.1} strokeLinejoin="round" />
-          <path className="pen" d="M9.6 -4.2L8.4 -7.6L11.8 -4.6" strokeWidth={0.9} />
-          <circle cx="13.4" cy="-1.6" r="0.9" fill="currentColor" />
-          <path className="fire" d="M19 -0.4Q23 -3 27 -1.4Q24.6 -0.2 27.4 1.6Q23 2.6 19 0.6Z" fill={SUN} />
+        <g className="dragon-turns" fill="currentColor">
+          <path className="wing far" d={far} opacity="0.45" />
+          <path d={tail} />
+          <path d={body} />
+          <path d="M-5 4.4L-7.6 9L-3.4 7.4L-2.6 4.6ZM6.4 2.6L5.6 7.2L9.4 5.2L9 1.8Z" />
+          <path className="wing" d={near} />
+          <circle cx="22.8" cy="-13.4" r="0.8" fill={PAPER} />
+          <path className="fire" d="M30 -10.6Q35.6 -13.6 41 -11Q37 -9.8 41.4 -6.6Q34.6 -6.2 30 -9.2Z" fill={SUN} />
         </g>
       </g>
     </g>
