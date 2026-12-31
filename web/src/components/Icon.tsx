@@ -51,9 +51,11 @@ export const Icon = ({ name, size }: { name: IconName; size?: SignSize }) => <Dr
 /** Open Maker itself: our sun while it is being printed. Around it is the same air as around a sign, so it stands in line with them. The same drawing is in index.html, on our home page (see AGENTS.md), and in docs/brand for larger sizes. */
 export const OpenMaker = () => (
   <svg className="icon sun" viewBox="-1 -1 18 18" aria-hidden="true">
-    <circle cx="8" cy="9" r="7" fill="#ffe9a8" />
-    <path d="M1.07 8H10V11H14.71A7 7 0 0 1 1.07 8Z" fill="#ffc21a" />
-    <path className="nozzle" d="M7 0H13V4L11 6H9L7 4Z" />
+    <rect width="16" height="16" rx="3.6" fill="#2452d6" />
+    <path d="M2.4 12.1h11.2a1.45 1.45 0 0 1 0 2.9H2.4a1.45 1.45 0 0 1 0-2.9Z" fill="#f6f4ec" />
+    <path d="M3 13V6.4h3.2V8.4h3.6V6.4H13V13Z" fill="#f6f4ec" />
+    <path d="M2.5 6.4 4.6 3l2.1 3.4ZM9.3 6.4 11.4 3l2.1 3.4Z" fill="#ffbe3c" />
+    <path d="M7.1 13v-2.1a.9.9 0 0 1 1.8 0V13Z" fill="#2452d6" />
   </svg>
 );
 

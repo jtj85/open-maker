@@ -136,7 +136,7 @@ describe("the list at the left", () => {
   it("has Open Maker's icon beside the name, the same as in the tab", () => {
     render(<Window shell={shell} list={null} designOpen={false} onNew={vi.fn()} onDesigns={vi.fn()} onSettings={vi.fn()}>The page</Window>);
     const drawn = [...screen.getByRole("button", { name: "Open Maker" }).querySelectorAll("path")].map((path) => path.getAttribute("d"));
-    expect(drawn).toHaveLength(2);
+    expect(drawn).toHaveLength(4);
     for (const line of drawn) expect(tab).toContain(line);
   });
 
