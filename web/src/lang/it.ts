@@ -3,6 +3,8 @@ import type { Words } from "./say";
 /** Italian. Made from the lists of all that the page and the computer say: a sentence that is missing here stays English. */
 const words: Words = {
   "same": {
+    "its shape stays the same": "la forma resta uguale",
+    "for all parts": "per tutti i pezzi",
     "Hide all parts": "Nascondi tutti i pezzi",
     "Show all parts": "Mostra tutti i pezzi",
     "pieces": "pezzi",

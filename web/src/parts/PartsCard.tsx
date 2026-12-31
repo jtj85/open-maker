@@ -83,7 +83,7 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
           const unfold = () => setUnfolded(turned(unfolded, kind.name));
           return (
             <Fragment key={`kind ${kind.name}`}>
-              <li className="kind" data-hidden={away || undefined}>
+              <li className="of-a-kind" data-hidden={away || undefined}>
                 <button type="button" className="icon-button" aria-label={`${shown ? "Fold" : "Unfold"} ${kind.name}`} aria-expanded={shown} data-hint={shown ? "Fold them away" : "Show each of them"} onClick={unfold}>
                   <Icon name={shown ? "down" : "fold"} />
                 </button>
