@@ -266,6 +266,9 @@ def test_each_piece_gets_what_suits_it() -> None:
     assert why(((0, 0, 0), (20, 10, 10))) == []  # a pin stays fine
     assert why(((0, 0, 0), (10, 10, 60))) == ["quick", "brim"]
     assert why(((0, 0, 0), (20, 20, 30)), ((0, 0, 30), (80, 20, 35))) == ["quick", "supports"]
+    assert "supports" not in why(((0, 0, 0), (10, 20, 30)), ((28, 0, 0), (38, 20, 30)), ((0, 0, 30), (38, 20, 35)))  # a bridge, 18 mm wide
+    assert "supports" in why(((0, 0, 0), (10, 20, 30)), ((48, 0, 0), (58, 20, 30)), ((0, 0, 30), (58, 20, 35)))
+    assert "supports" not in why(((1, 1, 0), (59, 19, 30)), ((0, 0, 30), (60, 20, 35)))  # a narrow edge all around
     roof = [((0, 0, 0), (60, 0, 0), (60, 30, 30)), ((0, 0, 0), (60, 30, 30), (0, 30, 30))]
     assert tune.aslant(np.array(roof, dtype=float)) == 1
 
