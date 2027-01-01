@@ -390,6 +390,10 @@ code { display: block; padding: var(--x8) var(--x12); border-radius: var(--in); 
 :is(.adjust, .chat) { --knob: var(--paper); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--float); }
 /* what stands in a panel begins under the first sign of the bar */
 :is(.adjust, .chat) > .head { padding: 0 var(--x8) 0 calc(var(--column) - var(--gap)); }
+.its-table { overflow-x: auto; scrollbar-width: thin; }
+.its-table table { width: 100%; border-collapse: collapse; font-size: var(--text-small); line-height: 1.4; }
+.its-table :is(th, td) { padding: var(--x6) var(--x8) var(--x6) 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.its-table th { color: var(--soft); font-weight: 500; }
 .chat .talk { padding-inline: calc(var(--column) - var(--gap)); }
 .chat .box { margin: 0 var(--x8) var(--x8); }
 .foot .card, .pill.card, .told .card { box-shadow: var(--float); }

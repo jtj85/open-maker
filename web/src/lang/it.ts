@@ -1273,6 +1273,8 @@ const words: Words = {
     "White": "Bianco",
     "Wide": "Orizzontale",
     "Width of Adjust": "Larghezza di Regola",
+    "Twist in degrees": "Torsione in gradi",
+    "Width of Parts": "Larghezza di Pezzi",
     "Width of the chat": "Larghezza della chat",
     "Width of the list": "Larghezza dell’elenco",
     "Will it print?": "Si stampa?",

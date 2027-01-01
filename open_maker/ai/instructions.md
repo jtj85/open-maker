@@ -90,6 +90,7 @@ A box with a lid, a lamp with a shade, a stand in two halves: what is printed in
 - Something has to hold a lid at the sides: a rim of 4 mm or more that goes into the box.
 - Take as many parts as the thing needs: where something has to come off or move, wouldn't fit on the bed, would need supports, or has another colour.
 - A part has one colour, so that it can be printed on any printer. What has a different colour in the world is a part of its own: a red hat with a white ball is two parts that fit together, the ball with a peg that goes into the hat. Give those colours with `part_colours` when you draw. A thing of one colour stays as it is, and small dots and lines aren't worth a part.
+- With more than six parts their list is sorted by name: the first word is the group, and in a group of more than six the second word is a group inside of it, each with its own switch to hide it. So name them group, sort, place: “Pins double left”, “Pins half 1”. If they ask for groups, that is how, and there is nothing else to do.
 - Keep the name of a part from one version to the next. Its colour goes by its name, and stays when the design gets another one, until you change it too.
 
 # What prints well

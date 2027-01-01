@@ -5,6 +5,7 @@ import { sample, type Paint } from "../filaments/look";
 import { onRelease } from "../lib/release";
 import { measures } from "../lib/words";
 import { letGo } from "../live/live";
+import { CardEdge } from "./CardEdge";
 import { kinds, type Kind } from "./kinds";
 import type { Parts } from "./useParts";
 import "./parts.css";
@@ -12,6 +13,8 @@ import "./parts.css";
 export interface PartsCardProps {
   parts: Parts;
   left: number;
+  /** How wide the card is, and how wide one may draw it. Without it, it is as wide as ever. */
+  width?: { now: number; least: number; most: number; onDone: (width: number | null) => void };
   below: boolean;
   /** Reset and Save, when they stand nowhere else. */
   unsaved?: ReactNode;
@@ -28,10 +31,11 @@ const turned = (some: ReadonlySet<string>, one: string) => new Set(some.has(one)
 const seen = (row: HTMLElement | null) => row?.scrollIntoView?.({ block: "nearest" });
 
 /** Which parts there are, and what one can do with them. It stands beside the design, and folds away to one word. */
-export function PartsCard({ parts, left, below, unsaved, rests, colour, colouring, onPicking = nothing }: PartsCardProps) {
+export function PartsCard({ parts, left, width, below, unsaved, rests, colour, colouring, onPicking = nothing }: PartsCardProps) {
   const [painting, setPainting] = useState<string | null>(null);
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(NO_KIND);
   const { list, about, fresh, hidden, lit, apart, open, bent, joints } = parts;
+  const [drawing, setDrawing] = useState<number | null>(null);
   const style = { left } as CSSProperties;
   if (parts.folded) {
     return (
@@ -77,7 +81,7 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
             <Icon name={shown ? "down" : "fold"} />
           </button>
           <button type="button" className="its-name" onClick={unfold}>
-            <b>{kind.name} ({kind.at.length})</b>
+            <b>{kind.name}</b> <i>({kind.at.length})</i>
           </button>
           <button type="button" className="icon-button" aria-label={`Show all of ${kind.name}`} aria-pressed={!away} data-hint={away ? "Show them all" : "Hide them all"} onClick={() => parts.hideSome(kind.at, !away)}>
             <Icon name={away ? "hidden" : "view"} />
@@ -89,7 +93,8 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
   };
   const comesApart = about?.parts.some((part) => part.move.some((side) => side !== 0));
   return (
-    <section className="card parts" aria-label="Parts" data-many={list.length > MANY || undefined} data-below={below || undefined} style={style}>
+    <section className="card parts" aria-label="Parts" data-many={list.length > MANY || undefined} data-below={below || undefined} style={width ? { ...style, width: drawing ?? width.now } : style}>
+      {width && width.most > width.least ? <CardEdge label="Width of Parts" width={drawing ?? width.now} least={width.least} most={width.most} onDraw={setDrawing} onDone={width.onDone} /> : null}
       <div className="head">
         <b>Parts</b>
         {unsaved}

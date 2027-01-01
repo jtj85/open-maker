@@ -8,6 +8,7 @@ import { blender, partGeometry } from "../viewer/geometry";
 import { meant } from "../viewer/pick";
 import type { About } from "./about";
 import { asItStands, eachOf, nearest } from "./each";
+import { CardEdge } from "./CardEdge";
 import { kinds } from "./kinds";
 import { PartsCard } from "./PartsCard";
 import { beginnings, lifted, partsBetween, poseOf, posesOf, shade, spreadOf, type Moves, type PartOfDesign } from "./pose";
@@ -138,6 +139,13 @@ describe("the room for the card", () => {
     expect(roomBeside({ ...room, left: 292 }, 1100, true)).toMatchObject({ narrow: true, none: false, room: { left: 292 } });
     expect(roomBeside({ ...room, left: 272 }, 800, true).none).toBe(true);
   });
+
+  it("is as wide as somebody drew the card, as long as enough of the picture stays", () => {
+    document.documentElement.style.setProperty("--side-most", "440px");
+    expect(roomBeside({ ...room, left: 292 }, 1512, true, 400)).toMatchObject({ card: 400, most: 440, room: { left: 292 + 412 } });
+    expect(roomBeside({ ...room, left: 292 }, 1380, true, 400)).toMatchObject({ card: 320, most: 320 });
+    expect(roomBeside({ ...room, left: 292 }, 1512, true, 100).card).toBe(236);
+  });
 });
 
 describe("what one can do with the parts", () => {
@@ -239,6 +247,24 @@ describe("the list of parts", () => {
     await userEvent.click(card.getByRole("button", { name: "Show all parts" })); // some are hidden: all come back
     expect(card.getByRole("button", { name: "Show all of Wall" })).toHaveAttribute("aria-pressed", "true");
     expect(["Cloud left", "Cloud right", "Cloud 2"].map((name) => card.getByRole("button", { name: `Show ${name}` }).getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
+  });
+
+  it("gets wider by its edge, tells it once it is let go, and goes back with two clicks", () => {
+    const onDone = vi.fn();
+    render(<CardEdge label="Width of Parts" width={240} least={236} most={400} onDraw={vi.fn()} onDone={onDone} />);
+    const edge = screen.getByRole("separator", { name: "Width of Parts" });
+    fireEvent.pointerDown(edge, { clientX: 500, button: 0 });
+    expect(edge).toHaveAttribute("data-separator", "active"); // the picture rests meanwhile
+    fireEvent.pointerMove(edge, { clientX: 560 });
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.pointerUp(edge, { clientX: 560 });
+    fireEvent.lostPointerCapture(edge);
+    expect(onDone.mock.calls).toEqual([[300]]);
+    expect(edge).not.toHaveAttribute("data-separator");
+    fireEvent.keyDown(edge, { key: "End" });
+    fireEvent.keyDown(edge, { key: "ArrowLeft" });
+    fireEvent.doubleClick(edge);
+    expect(onDone.mock.calls.slice(1)).toEqual([[400], [236], [null]]);
   });
 
   it("sorts a kind with very many parts once more, by the next word", async () => {

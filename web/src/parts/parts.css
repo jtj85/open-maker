@@ -40,8 +40,14 @@
 .only-one { display: grid; grid-auto-rows: max-content; max-height: calc(6 * var(--row)); overflow-y: auto; scrollbar-width: thin; }
 .save-menu .only-one a { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* its right edge, by which one makes it wider */
+.parts > .edge { position: absolute; top: var(--r-card); right: 0; bottom: var(--r-card); touch-action: none; }
+
 /* many parts: those of one kind under one line */
 .parts li[data-inside] { padding-left: var(--x16); }
 .parts li[data-inside="2"] { padding-left: calc(2 * var(--x16)); }
-.parts ul { grid-auto-rows: max-content; } /* a long list is scrolled, and no line of it is squeezed */
+.parts ul { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; } /* a long list is scrolled, and no line of it is squeezed */
+.parts .of-a-kind .its-name { display: flex; gap: var(--x4); }
+.parts .of-a-kind .its-name i { flex: none; font-style: normal; font-weight: 500; } /* how many there are is never cut off */
+.parts li[data-hidden] .its-name i { color: var(--soft); }
 .parts > .head > .all { margin-left: auto; }

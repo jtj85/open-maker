@@ -36,6 +36,10 @@ html, body, .window, .window > [data-group], .window > [data-group] > [data-pane
 .edge { position: relative; z-index: 8; width: 0; outline: none; }
 .edge::before { content: ""; position: absolute; inset: 0 -5px; cursor: col-resize; }
 .edge::after { content: ""; position: absolute; inset: 0 -1px; width: 2px; background: transparent; pointer-events: none; }
+.edge::after { transition: background 0.12s; }
+/* on the design nothing shows that a card has an edge to draw, so a small grip does */
+:is(.columns, .parts) > .edge::after { inset: calc(50% - 18px) -2px auto; width: 4px; height: 36px; border-radius: 2px; background: var(--groove); }
+.edge:is(:hover, [data-separator="hover"], [data-separator="active"])::after { background: var(--olive); }
 .edge:focus-visible:not([data-separator="hover"], [data-separator="active"])::after { background: var(--olive); }
 
 /* The list: words on the ground. What one does stands apart from where one goes, and that from what one made last.

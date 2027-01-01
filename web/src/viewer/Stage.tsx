@@ -7,7 +7,7 @@ import type { Paint } from "../filaments/look";
 import { useEscape } from "../lib/keyboard";
 import { size } from "../lib/sizes";
 import { useTall } from "../lib/small";
-import { PartsCard, roomBeside, roomToPick, useParts, type PartsCardProps } from "../parts";
+import { PartsCard, roomBeside, roomToPick, useCardWidth, useParts, type PartsCardProps } from "../parts";
 import { roomForSteps, StepLine, StepsButton, StepsCard, useSteps, type ForSteps } from "../steps";
 import { useTryIt } from "../tryit";
 import { useAreaSelection } from "./useAreaSelection";
@@ -69,7 +69,8 @@ export function Stage({ built, version, colour, room: given, dimmed, area, onAre
   const [bar, barRef] = useTall();
   const second = phone ? Math.max(0, bar - size("--tool") - 2 * size("--x4")) : 0;
   const free = second ? { ...given, bottom: given.bottom + second, sheet: (given.sheet ?? 0) + second } : given;
-  const beside = roomBeside(free, window.innerWidth, true);
+  const [drawn, setDrawn] = useCardWidth();
+  const beside = roomBeside(free, window.innerWidth, true, drawn);
   const parts = useParts(built, beside.narrow);
   const steps = useSteps(built, parts, rests);
   const putTogether = (open: boolean) => {
@@ -89,7 +90,7 @@ export function Stage({ built, version, colour, room: given, dimmed, area, onAre
         {trying.scene}
       </View>
       {spot.layer}
-      {steps?.open ? <StepsCard {...forSteps} steps={steps} right={free.right} rests={rests} onClose={() => putTogether(false)} /> : parts && !beside.none ? <PartsCard parts={parts} left={beside.left} below={free.left === 0} unsaved={unsaved} rests={saving} colour={colour} colouring={colouring} onPicking={setPicking} /> : null}
+      {steps?.open ? <StepsCard {...forSteps} steps={steps} right={free.right} rests={rests} onClose={() => putTogether(false)} /> : parts && !beside.none ? <PartsCard parts={parts} left={beside.left} width={{ now: beside.card, least: size("--side-least"), most: beside.most, onDone: setDrawn }} below={free.left === 0} unsaved={unsaved} rests={saving} colour={colour} colouring={colouring} onPicking={setPicking} /> : null}
       {built ? (
         <div className="foot" style={{ left: room.left, right: room.right }}>
           <div className="foot-row" data-doing={cut !== null || spot.selecting || undefined}>
