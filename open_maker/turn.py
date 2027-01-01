@@ -474,7 +474,7 @@ class Turn:
         version = self._shown()
         rows = parts.rows(self.designs, self.design, version)
         open_points = [row["label"] for row in rows if row["status"] != "good"]
-        self.line(f"Checked version {version.number}: " + (f"look at “{'”, “'.join(open_points)}”" if open_points else "nothing found"), "done")
+        self.line(f"Checked version {version.number}: " + (f"look at “{'”, “'.join(open_points[:3])}”{f' and {len(open_points) - 3} more' if len(open_points) > 3 else ''}" if open_points else "nothing found"), "done")
         self.tell("checked", number=version.number, rows=rows)
         return Answer(checked(rows))
 

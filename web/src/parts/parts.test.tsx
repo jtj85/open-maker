@@ -241,6 +241,25 @@ describe("the list of parts", () => {
     expect(["Cloud left", "Cloud right", "Cloud 2"].map((name) => card.getByRole("button", { name: `Show ${name}` }).getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
   });
 
+  it("sorts a kind with very many parts once more, by the next word", async () => {
+    const names = ["Pins double 1", "Pins double 2", "Pins double left", "Pins half 1", "Pins half 2", "Pins elbow", "Pins double 3", "Wall left", "Wall right"];
+    expect(kinds(names)[0]!.sorts).toEqual([{ name: "Pins double", at: [0, 1, 2, 6] }, { name: "Pins half", at: [3, 4] }, { name: "Pins elbow", at: [5] }]);
+    expect(kinds(["1", "2", "3", "4", "5", "6", "7"].map((one) => `Wall ${one}`))[0]!.sorts).toBeUndefined(); // nothing to sort them by
+    answers(null, false);
+    render(<Card shown={built("sorts/1", names.map((name) => part(name, 1)), 9)} />);
+    const card = within(screen.getByRole("region", { name: "Parts" }));
+    await userEvent.click(card.getByRole("button", { name: "Unfold Pins" }));
+    expect(card.getByRole("button", { name: "Pins double (4)" })).toBeVisible();
+    expect(card.getByRole("button", { name: "Show Pins elbow" })).toBeVisible();
+    expect(card.queryByRole("button", { name: "Show Pins half 1" })).toBeNull();
+    await userEvent.click(card.getByRole("button", { name: "Show all of Pins double" })); // only this sort goes
+    await userEvent.click(card.getByRole("button", { name: "Unfold Pins half" }));
+    expect(card.getByRole("button", { name: "Show Pins half 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(card.getByRole("button", { name: "Show all of Pins" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(card.getByRole("button", { name: "Unfold Pins double" }));
+    expect(card.getByRole("button", { name: "Show Pins double 3" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("shows the colour of each, and where one changes it", async () => {
     answers(about);
     const Coloured = () => <PartsCard parts={useParts(built("list/5"), false)!} left={12} below={false} colour={{ hexes: ["#7fb8ad"], finish: "", parts: { Lid: { hexes: ["#c0392b"], finish: "" } } }} colouring={(part) => <p>Colours for {part}</p>} />;

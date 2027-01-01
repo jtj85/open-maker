@@ -5,7 +5,7 @@ import { sample, type Paint } from "../filaments/look";
 import { onRelease } from "../lib/release";
 import { measures } from "../lib/words";
 import { letGo } from "../live/live";
-import { kinds } from "./kinds";
+import { kinds, type Kind } from "./kinds";
 import type { Parts } from "./useParts";
 import "./parts.css";
 
@@ -40,10 +40,10 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
       </button>
     );
   }
-  const row = (at: number, inside = false) => {
+  const row = (at: number, depth = 0) => {
     const part = list[at]!;
     return (
-      <li key={part.name} data-inside={inside || undefined} ref={painting === part.name ? seen : undefined} data-hidden={hidden.has(at) || undefined}>
+      <li key={part.name} data-inside={depth || undefined} ref={painting === part.name ? seen : undefined} data-hidden={hidden.has(at) || undefined}>
         {colouring ? (
           <button type="button" className="icon-button" aria-label={`Colour of ${part.name}`} data-hint={painting === part.name ? undefined : "Its colour"} data-more="Choose the filament for this part alone" aria-expanded={painting === part.name} onClick={() => setPainting(painting === part.name ? null : part.name)}>
             <i className="sample" style={{ background: sample(colour.parts?.[part.name] ?? colour) }} />
@@ -64,6 +64,29 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
   // With many parts, those of one kind stand under one line, which hides and shows them all.
   const sorted = list.length > MANY ? kinds(list.map((part) => part.name)) : [];
   const byKind = sorted.some((kind) => kind.at.length > 1);
+  /** A kind under one line, and each of its sorts under one of its own. */
+  const group = (kind: Kind, depth = 0): ReactNode => {
+    if (kind.at.length === 1) return row(kind.at[0]!, depth);
+    const away = kind.at.every((at) => hidden.has(at));
+    const shown = unfolded.has(kind.name) || kind.at.some((at) => at === lit || list[at]!.name === painting);
+    const unfold = () => setUnfolded(turned(unfolded, kind.name));
+    return (
+      <Fragment key={`kind ${kind.name}`}>
+        <li className="of-a-kind" data-inside={depth || undefined} data-hidden={away || undefined}>
+          <button type="button" className="icon-button" aria-label={`${shown ? "Fold" : "Unfold"} ${kind.name}`} aria-expanded={shown} data-hint={shown ? "Fold them away" : "Show each of them"} onClick={unfold}>
+            <Icon name={shown ? "down" : "fold"} />
+          </button>
+          <button type="button" className="its-name" onClick={unfold}>
+            <b>{kind.name} ({kind.at.length})</b>
+          </button>
+          <button type="button" className="icon-button" aria-label={`Show all of ${kind.name}`} aria-pressed={!away} data-hint={away ? "Show them all" : "Hide them all"} onClick={() => parts.hideSome(kind.at, !away)}>
+            <Icon name={away ? "hidden" : "view"} />
+          </button>
+        </li>
+        {shown ? (kind.sorts?.map((sort) => group(sort, depth + 1)) ?? kind.at.map((at) => row(at, depth + 1))) : null}
+      </Fragment>
+    );
+  };
   const comesApart = about?.parts.some((part) => part.move.some((side) => side !== 0));
   return (
     <section className="card parts" aria-label="Parts" data-many={list.length > MANY || undefined} data-below={below || undefined} style={style}>
@@ -76,28 +99,7 @@ export function PartsCard({ parts, left, below, unsaved, rests, colour, colourin
         <IconButton icon="unfold" label="Fold the parts away" onClick={() => parts.fold(true)} />
       </div>
       <ul>
-        {byKind ? sorted.map((kind) => {
-          if (kind.at.length === 1) return row(kind.at[0]!);
-          const away = kind.at.every((at) => hidden.has(at));
-          const shown = unfolded.has(kind.name) || kind.at.some((at) => at === lit || list[at]!.name === painting);
-          const unfold = () => setUnfolded(turned(unfolded, kind.name));
-          return (
-            <Fragment key={`kind ${kind.name}`}>
-              <li className="of-a-kind" data-hidden={away || undefined}>
-                <button type="button" className="icon-button" aria-label={`${shown ? "Fold" : "Unfold"} ${kind.name}`} aria-expanded={shown} data-hint={shown ? "Fold them away" : "Show each of them"} onClick={unfold}>
-                  <Icon name={shown ? "down" : "fold"} />
-                </button>
-                <button type="button" className="its-name" onClick={unfold}>
-                  <b>{kind.name} ({kind.at.length})</b>
-                </button>
-                <button type="button" className="icon-button" aria-label={`Show all of ${kind.name}`} aria-pressed={!away} data-hint={away ? "Show them all" : "Hide them all"} onClick={() => parts.hideSome(kind.at, !away)}>
-                  <Icon name={away ? "hidden" : "view"} />
-                </button>
-              </li>
-              {shown ? kind.at.map((at) => row(at, true)) : null}
-            </Fragment>
-          );
-        }) : list.map((_, at) => row(at))}
+        {byKind ? sorted.map((kind) => group(kind)) : list.map((_, at) => row(at))}
       </ul>
       {comesApart ? (
         <div className="pull">

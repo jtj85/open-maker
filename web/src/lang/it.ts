@@ -1415,6 +1415,7 @@ const words: Words = {
     "”. It goes when you": "”. Parte quando"
   },
   "like": {
+    "Checked version {0}: look at “{1}”, “{2}”, “{3}” and {4} more": "Ho controllato la versione {0}: guarda “{1}”, “{2}”, “{3}” e altri {4}",
     "{0} pieces": "{0} pezzi",
     "It also wants to start {0}, see below.": "Vuole anche avviare {0}, vedi sotto.",
     "Your AI may read {0} of text, when it needs them.": "La tua IA può leggere {0} di testo, quando le servono.",

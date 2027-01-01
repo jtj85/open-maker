@@ -42,5 +42,6 @@
 
 /* many parts: those of one kind under one line */
 .parts li[data-inside] { padding-left: var(--x16); }
+.parts li[data-inside="2"] { padding-left: calc(2 * var(--x16)); }
 .parts ul { grid-auto-rows: max-content; } /* a long list is scrolled, and no line of it is squeezed */
 .parts > .head > .all { margin-left: auto; }
