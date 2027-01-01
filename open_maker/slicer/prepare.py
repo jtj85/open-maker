@@ -9,6 +9,7 @@ from __future__ import annotations
 import atexit
 import contextlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -369,14 +370,18 @@ class Job:
                 bed.update(said)
 
     def _keep(self, made: Path) -> None:
-        """In the place of the one from before. When the slicer has that one open, this one gets a name of its own."""
+        """In the place of the one from before. When the slicer has that one open, this one gets a name of its own.
+        It has its name only when it is whole: somebody may press the button to open it at any moment."""
 
+        beside = self.folder / "whole.part"
+        shutil.copyfile(made, beside)
         for at in range(1, 100):
             file = self.folder / (self.file if at == 1 else self.file.removesuffix(".3mf") + f"-{at}.3mf")
             try:
-                shutil.copyfile(made, file)
+                os.replace(beside, file)
             except OSError:
                 if at == 99 or not file.exists():
+                    beside.unlink(missing_ok=True)
                     raise
                 continue
             self.file, self.ready = file.name, True

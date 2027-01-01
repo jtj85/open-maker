@@ -306,6 +306,23 @@ def test_two_spools_of_one_kind_keep_their_colours(tmp_path: Path) -> None:
         assert archive.read(project.MODEL) == b"<model/>"
 
 
+def test_the_beds_are_never_seen_half_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    job = Job(Slicer(Path(sys.executable), tmp_path), tmp_path / "prints", Design("box", tmp_path, "Box", ""), 1, [])
+    job.folder.mkdir(parents=True)
+    made, copies = tmp_path / "made", prepare.shutil.copyfile
+    made.write_bytes(b"whole")
+
+    def watched(source: Path, to: Path) -> None:
+        assert Path(to).suffix != ".3mf"  # the button opens what has that name
+        copies(source, to)
+
+    monkeypatch.setattr(prepare.shutil, "copyfile", watched)
+    job._keep(made)
+    made.write_bytes(b"sliced")
+    job._keep(made)
+    assert [(one.name, one.read_bytes()) for one in job.folder.iterdir()] == [(job.file, b"sliced")]
+
+
 def test_the_cube_is_closed() -> None:
     assert is_closed(prepare.CUBE)
 
