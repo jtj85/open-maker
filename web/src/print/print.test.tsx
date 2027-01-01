@@ -77,6 +77,23 @@ describe("preparing a print", () => {
     expect(opens).toHaveBeenCalledWith("box");
   });
 
+  it("says which spool in the box goes with each colour, and when there is none or it can't be read", async () => {
+    vi.spyOn(api, "beds").mockResolvedValue({ state: "none" });
+    const lies = [{ slot: 2, hex: "#f1f0ed", material: "PLA", left: 91 }];
+    const colours = vi.spyOn(api, "printColours").mockResolvedValue({ ...chosen, colours: [{ ...white, spool: { ...lies[0]!, alike: true } }, { ...white, hex: "#808080", name: "Grey", spool: { slot: 1, hex: "#333333", material: "PLA", left: 50, alike: false } }, { ...white, hex: "#6a3fa0", name: "Purple", spool: null }], box: { lies, trouble: "" } });
+    const { unmount } = card();
+    await open();
+    expect(await screen.findByText("Place 2, 91 % left")).toBeTruthy();
+    expect(screen.getByText("Place 1, another shade, 50 % left")).toBeTruthy();
+    expect(screen.getByText("No spool of this colour in the box")).toBeTruthy();
+    unmount();
+    colours.mockResolvedValue({ ...chosen, colours: [white], box: { lies: [], trouble: "The filament box could not be read. Are you online?" } });
+    card();
+    await open();
+    expect(await screen.findByText(/could not be read/)).toBeTruthy();
+    expect(screen.queryByText("No spool of this colour in the box")).toBeNull();
+  });
+
   it("says how far it is, and which version the beds are of", async () => {
     vi.spyOn(api, "beds").mockResolvedValue({ ...made, state: "working", step: "times", sliced: false, number: 2, beds: [made.beds![0]!, { number: 2, colours: [0], parts: ["Foot"] }] });
     const stop = vi.spyOn(api, "stopPreparing").mockResolvedValue({ state: "stopped" });

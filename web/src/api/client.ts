@@ -113,7 +113,7 @@ export const api = {
   /** Look for a new version: at once, or only if the last time was six hours ago. */
   look: (now: boolean) => ask<Update>("/api/updates/look", { now }),
   slicer: () => ask<Slicer>("/api/slicer", {}),
-  chooseSlicer: (what: { on?: boolean; auto?: boolean; printer?: string; process?: string; filament?: string }) => ask<Slicer>("/api/slicer", what),
+  chooseSlicer: (what: { on?: boolean; auto?: boolean; spools?: boolean; printer?: string; process?: string; filament?: string }) => ask<Slicer>("/api/slicer", what),
   printColours: (design: string, number: number) => ask<PrintColours>("/api/print/colours", { design, number }),
   beds: (design: string) => ask<Beds>("/api/print", { design }),
   prepare: (design: string, number: number, filaments: string[]) => ask<Beds>("/api/print/begin", { design, number, filaments }),

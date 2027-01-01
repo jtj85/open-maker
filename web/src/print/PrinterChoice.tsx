@@ -65,6 +65,8 @@ function Chosen({ slicer, asking, onChoose }: { slicer: Slicer; asking: boolean;
       <Choice label="Usual filament" value={slicer.filament} disabled={asking} onChange={(filament) => onChoose({ filament })}>{filaments.map((one) => <option key={one.name} value={one.name}>{one.says}</option>)}</Choice>
       {slicer.auto ? <p className="hint">Upright walls get higher layers and print faster. Round and small pieces stay fine. Supports and a brim come only where a piece needs them.</p> : null}
       {mine ? <p className="hint">{`It prints up to ${mine.bed.join(" × ")} mm. Designs are checked against that.`}</p> : null}
+      <label className="reads-spools"><input type="checkbox" checked={Boolean(slicer.spools)} disabled={asking} onChange={(event) => onChoose({ spools: event.target.checked })} /><span>Suggest the filaments in my ACE</span></label>
+      <p className="hint">It asks Anycubic’s cloud what lies in the box, with the account that you signed in with in the slicer. It only reads.</p>
       <p><span className="hint">Connected to Anycubic Slicer Next. Profiles that you save there stand here too.</span><button type="button" className="link" disabled={asking} onClick={() => onChoose({ on: false })}>Disconnect</button></p>
     </>
   );

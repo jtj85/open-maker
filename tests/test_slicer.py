@@ -22,7 +22,7 @@ from open_maker.engine.closed import is_closed
 from open_maker.engine.errors import MakerError
 from open_maker.parts.named import Part
 from open_maker.server import Maker
-from open_maker.slicer import nest, prepare, project, tune
+from open_maker.slicer import nest, prepare, project, spools, tune
 from open_maker.slicer.prepare import Job, Printing
 from open_maker.slicer.profiles import Profiles, Slicer, bed_of
 
@@ -303,3 +303,56 @@ def test_the_filament_goes_by_the_material(printing: Printing) -> None:
     chosen = printing.choose({"on": True})
     found = {said: prepare._filament(said, chosen) for said in ("", "PLA", "pla+", "PETG", "Wood")}
     assert found == {"": PLA, "PLA": PLA, "pla+": f"Maker PLA+ @{S1}", "PETG": f"Maker PETG @{S1}", "Wood": PLA}
+
+
+SLOTS = [{"index": at, "status": 5, "type": "PLA High Speed", "color": colour, "consumables_percent": left} for at, (colour, left) in enumerate((([117, 120, 123], 90), ([241, 240, 237], 91), ([62, 85, 171], 92), ([253, 219, 39], 0)))]
+
+
+class Cloud:
+    """The printers of somebody, as the maker of them answers."""
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+        self.good = "session"
+
+    def __call__(self, way: str, body: Any = None, session: str | None = None) -> Any:
+        self.asked.append(way.split("?")[0].rsplit("/", 1)[1])
+        if "login" in way:
+            return {"token": self.good} if body["access_token"] == "eyJa.b.c" else None
+        if session != self.good:
+            return None
+        return [{"id": 7, "model": "Maker One"}] if "getPrinters" in way else {"multi_color_box": [{"slots": [*SLOTS, {"index": 4, "status": 4}]}]}
+
+
+def test_the_spools_in_the_box_are_suggested(printing: Printing, slicer: Slicer, box: Design, maker: Maker) -> None:
+    cloud = Cloud()
+    printing.spools = spools.Spools(cloud)
+    printing.choose({"on": True})
+    what = {"design": box.id, "number": 1}
+    assert "box" not in printing.colours(what) and not cloud.asked  # nobody switched it on
+    with pytest.raises(MakerError, match="Sign in"):
+        printing.choose({"spools": True})
+    assert not printing.reads_spools
+    (slicer.folder / "log").mkdir()
+    (slicer.folder / "log" / "debug_1.log").write_text("id_token=eyJa.b.c&x", encoding="utf-8")
+    assert printing.choose({"spools": True})["spools"] is True
+    maker.designs.paint(box, {"id": "", "maker": "", "line": "", "name": "Snow", "material": "PLA", "fill": "", "hexes": ["#f0f0f0"], "finish": ""})
+    there = printing.colours(what)
+    assert [one["spool"]["slot"] for one in there["colours"]] == [2] and [one["slot"] for one in there["box"]["lies"]] == [1, 2, 3, 4]
+    assert cloud.asked.count("info") == 1  # asked a moment ago
+    cloud.good = "another"  # the session ended, so it enters again
+    printing.spools._seen = None
+    assert printing.colours(what)["box"]["trouble"] == ""
+    assert "eyJ" not in (printing.settings.folder / "settings.json").read_text("utf-8")
+    assert printing.choose({"filament": PLA})["spools"] is True and printing.choose({"spools": False})["spools"] is False
+
+
+def test_each_spool_goes_to_the_colour_it_is_nearest_to() -> None:
+    def group(hex_: str, material: str = "PLA") -> dict[str, Any]:
+        return {"hex": hex_, "material": material}
+
+    there = spools.spools_in([{"slots": SLOTS}])
+    assert there[3]["left"] is None
+    found = spools.suits([group("#f2f2f2"), group("#d1d3d5"), group("#0056b8"), group("#6a3fa0"), group("#fec600"), group("#ffffff", "PETG"), group("#f0efec")], there)
+    assert [one and (one["slot"], one["alike"]) for one in found] == [(2, True), (1, False), (3, True), None, (4, True), None, (2, True)]
+    assert spools.spools_in(None) == spools.spools_in([{"slots": [{"status": 5, "color": ["a"]}]}]) == []

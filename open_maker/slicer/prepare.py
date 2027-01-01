@@ -34,6 +34,7 @@ from ..words import understood
 from . import project, tune
 from .profiles import Profile, Profiles, Slicer, as_number, bed_of, find
 from .project import Bed
+from .spools import Spools, suits
 
 GREY = "#c8c8c8"
 _CORNERS = [(x, y, z) for z in (0.0, 5.0) for y in (0.0, 5.0) for x in (0.0, 5.0)]
@@ -57,6 +58,7 @@ class Printing:
     def __init__(self, settings: Settings, designs: Designs, seeks: Callable[[], Slicer | None] = find) -> None:
         self.settings, self.designs, self._seeks = settings, designs, seeks
         self._profiles: Profiles | None = None
+        self.spools = Spools()
         self._lock = threading.Lock()
         self._job: Job | None = None
         self.bed()
@@ -77,6 +79,10 @@ class Printing:
     @property
     def on(self) -> bool:
         return self._kept().get("on") is True and not hosted.on()
+
+    @property
+    def reads_spools(self) -> bool:
+        return self.on and self._kept().get("spools") is True
 
     def bed(self) -> None:
         """What is drawn is measured against the printer that is chosen."""
@@ -104,7 +110,7 @@ class Printing:
                 there[one] = kept[one]
         if auto := kept.get("auto", True) is True:  # what the maker of the printer takes, and for each piece what suits it
             there["process"] = usual
-        return {"printer": kept.get("printer"), "bed": kept.get("bed"), "auto": auto, **there}
+        return {"printer": kept.get("printer"), "bed": kept.get("bed"), "auto": auto, "spools": self.reads_spools, **there}
 
     def choose(self, given: dict[str, Any]) -> dict[str, Any]:
         if not self._slicer() or not self._profiles:
@@ -122,7 +128,11 @@ class Printing:
         printer: str = next(str(one) for one in (asked, kept.get("printer"), self._profiles.chosen_there(), next(iter(printers))) if one in printers)
         there = self._profiles.for_printer(printer)
         auto = given["auto"] is True if "auto" in given else given.get("process") is None and kept.get("auto", True) is True
-        chosen = {"on": True, "printer": printer, "bed": printers[printer]["bed"], "auto": auto}
+        spools = given["spools"] is True if "spools" in given else kept.get("spools") is True
+        if given.get("spools") is True:  # so somebody learns at once when it can't be read
+            self.spools.forget()
+            self.spools.there(self._profiles.folder, printer)
+        chosen = {"on": True, "printer": printer, "bed": printers[printer]["bed"], "auto": auto, "spools": spools}
         for one, many in (("process", "processes"), ("filament", "filaments")):
             names = [each["name"] for each in there[many]]
             if given.get(one) is not None and given[one] not in names:
@@ -160,7 +170,15 @@ class Printing:
         design = self.designs.open(given.get("design"))
         groups, _ = self._groups(design, self.designs.version(design, given.get("number")))
         chosen = self._chosen(profiles)
-        return {"colours": [{**group, "filament": _filament(group["material"], chosen)} for group in groups], **chosen}
+        if not self.reads_spools:
+            return {"colours": [{**group, "filament": _filament(group["material"], chosen)} for group in groups], **chosen}
+        box: dict[str, Any] = {"lies": [], "trouble": ""}
+        try:
+            box["lies"] = self.spools.there(profiles.folder, str(chosen["printer"]))
+        except MakerError as exc:  # one can print without knowing it
+            box["trouble"] = str(exc)
+        found = suits(groups, box["lies"])
+        return {"colours": [{**group, "spool": spool, "filament": _filament(spool["material"] if spool else group["material"], chosen)} for group, spool in zip(groups, found, strict=True)], "box": box, **chosen}
 
     def _ready(self) -> tuple[Slicer, Profiles]:
         slicer = self._slicer()
@@ -185,6 +203,9 @@ class Printing:
             raise MakerError(409, "no_such_profile", "The slicer doesn't have one of these profiles any more. Choose it again in the settings.")
         for group, name in zip(groups, wanted, strict=True):
             group["filament"] = name
+        if self.reads_spools:  # in the slicer they have the colour of their spool, so it finds the right place in the box by itself
+            for group, spool in zip(groups, suits(groups, self.spools.last()), strict=True):
+                group["shade"] = spool["hex"] if spool else group["hex"]
         with self._lock:
             if self._job and self._job.state == "working":
                 raise MakerError(409, "busy", "The slicer is still preparing another design. Wait for it, or stop it.")
@@ -309,7 +330,7 @@ class Job:
             "--load-settings", "machine.json;process.json",
             "--load-filaments", ";".join(f"filament-{at}.json" for at in range(1, len(filaments) + 1)),
             "--load-filament-ids", ",".join(str(at) for at in range(1, len(filaments) + 1)),
-            "--filament-colour", ";".join(group["hex"] for group in self.groups),
+            "--filament-colour", ";".join(group.get("shade", group["hex"]) for group in self.groups),
             "--arrange", "1", "--export-3mf", EMPTY, "--outputdir", str(work),
         ]  # fmt: skip
         self._slicer([*command, *cubes], work, EMPTY)

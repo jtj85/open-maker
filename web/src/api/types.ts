@@ -399,6 +399,18 @@ interface ChosenProfiles {
   filament: string | null;
   /** Each piece gets the settings that suit it. */
   auto?: boolean;
+  /** What lies in the filament box is asked of the maker's cloud. */
+  spools?: boolean;
+}
+
+interface Spool {
+  slot: number;
+  hex: string;
+  material: string;
+  /** In per cent. */
+  left: number | null;
+  /** About the same colour, not only the nearest. */
+  alike?: boolean;
 }
 
 /** The slicer on this computer. What can be chosen is only there when it is connected. */
@@ -414,10 +426,12 @@ interface PrintColour {
   name: string;
   parts: number;
   filament: string | null;
+  spool?: Spool | null;
 }
 
 export interface PrintColours extends ChosenProfiles {
   colours: PrintColour[];
+  box?: { lies: Spool[]; trouble: string };
 }
 
 /** What the slicer made ready, or how far it is. `file`: it can be opened already. */
@@ -454,6 +468,8 @@ export interface Health extends Limits {
   print_page: string | null;
   /** The slicer is connected, and a printer is chosen. */
   slicer?: boolean;
+  /** And its filament box is read, through the maker's cloud. */
+  spools?: boolean;
   update: Update;
   /** The plugin “Filament colours” is switched on. */
   filaments?: boolean;

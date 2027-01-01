@@ -3,6 +3,18 @@ import type { Words } from "./say";
 /** Italian. Made from the lists of all that the page and the computer say: a sentence that is missing here stays English. */
 const words: Words = {
   "same": {
+    "Suggest the filaments in my ACE": "Suggerisci i filamenti del mio ACE",
+    "It asks Anycubic’s cloud what lies in the box, with the account that you signed in with in the slicer. It only reads.": "Chiede al cloud di Anycubic cosa c’è nell’ACE, con l’account con cui hai fatto l’accesso nello slicer. Legge soltanto.",
+    "No spool of this colour in the box": "Nell’ACE non c’è questo colore",
+    "To Anycubic": "Ad Anycubic",
+    "When you prepare a print, it is asked what lies in the filament box of your printer, with the account of your slicer. Your design doesn’t go there. You can switch it off:": "Quando prepari una stampa, gli viene chiesto cosa c’è nell’ACE della tua stampante, con l’account del tuo slicer. Il progetto non ci va. Puoi spegnerlo:",
+    "We don’t count what you do, and there is no account. Four things can leave, and each has its reason.": "Non contiamo quello che fai, e non c’è nessun account. Quattro cose possono uscire, e ognuna ha il suo motivo.",
+    "We don’t count what you do, and there is no account.": "Non contiamo quello che fai, e non c’è nessun account.",
+    "Four things can leave, and each has its reason.": "Quattro cose possono uscire, e ognuna ha il suo motivo.",
+    "Three things can leave, and each has its reason.": "Tre cose possono uscire, e ognuna ha il suo motivo.",
+    "The filament box could not be read. Are you online?": "Non sono riuscito a leggere l’ACE. Sei connesso a internet?",
+    "Sign in to your account in Anycubic Slicer Next, open it once, and try it again.": "Accedi al tuo account in Anycubic Slicer Next, aprilo una volta e riprova.",
+    "This printer isn’t in your Anycubic account.": "Questa stampante non è nel tuo account Anycubic.",
     "Automatic: the best for each piece": "Automatico: il meglio per ogni pezzo",
     "Automatic settings": "Impostazioni automatiche",
     "Upright walls get higher layers and print faster. Round and small pieces stay fine. Supports and a brim come only where a piece needs them.": "Le pareti dritte hanno strati più alti e si stampano più in fretta. I pezzi tondi e quelli piccoli restano fini. Supporti e bordo di adesione solo dove un pezzo ne ha bisogno.",
@@ -1460,6 +1472,10 @@ const words: Words = {
     "”. It goes when you": "”. Parte quando"
   },
   "like": {
+    "Place {0}": "Posto {0}",
+    "Place {0}, another shade": "Posto {0}, altra tonalità",
+    "Place {0}, {1} % left": "Posto {0}, resta il {1} %",
+    "Place {0}, another shade, {1} % left": "Posto {0}, altra tonalità, resta il {1} %",
     "Higher layers, so faster: {0}": "Strati più alti, quindi più veloci: {0}",
     "With supports: {0}": "Con supporti: {0}",
     "With a brim: {0}": "Con bordo di adesione: {0}",

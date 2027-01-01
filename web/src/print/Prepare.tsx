@@ -86,6 +86,9 @@ export function Prepare({ version: { design, number }, on, onOpen, wait, onSetti
   );
 }
 
+const spool = ({ slot, left, alike }: { slot: number; left: number | null; alike?: boolean }) =>
+  left === null ? (alike ? `Place ${slot}` : `Place ${slot}, another shade`) : alike ? `Place ${slot}, ${left} % left` : `Place ${slot}, another shade, ${left} % left`;
+
 /** Before it begins: one filament for each colour of the design. */
 function Colours({ design, number, waits, onBegin, onSettings }: { design: string; number: number; waits: boolean; onBegin: (filaments: string[]) => void; onSettings: () => void }) {
   const [there, setThere] = useState<PrintColours | null>(null);
@@ -114,9 +117,11 @@ function Colours({ design, number, waits, onBegin, onSettings }: { design: strin
             <select aria-label={`Filament for ${one.name || one.hex}`} value={chosen[at]} onChange={(event) => setChosen(chosen.map((was, its) => (its === at ? event.target.value : was)))}>
               {there.filaments.map((each) => <option key={each.name} value={each.name}>{each.says}</option>)}
             </select>
+            {there.box && !there.box.trouble ? <small>{one.spool ? <><i className="its-dot" style={{ background: one.spool.hex }} /> <span>{spool(one.spool)}</span></> : <span className="red">No spool of this colour in the box</span>}</small> : null}
           </label>
         ))}
       </section>
+      {there.box?.trouble ? <p className="hint" role="status">{there.box.trouble}</p> : null}
       <div>
         <button type="button" className="link" onClick={onSettings}>Printer and profiles</button>
         <button type="button" className="strong" disabled={waits || pressed} onClick={() => { setPressed(true); window.setTimeout(() => setPressed(false), 2000); onBegin(chosen); }}>Prepare</button>
