@@ -43,7 +43,8 @@ const OWN = WINDOWS && !app.isPackaged && !TRIAL && !ONLY_TRY && !UNSEEN;
 const folder = ONLY_TRY ? mkdtempSync(join(tmpdir(), "open-maker-try-")) : TRIAL ? join(TRIAL, "window") : join(app.getPath("appData"), OWN ? "Open Maker personale" : "Open Maker", "window");
 mkdirSync(folder, { recursive: true, mode: 0o700 });
 app.setPath("userData", folder);
-if (WINDOWS) app.setAppUserModelId(OWN ? "personale.openmaker" : "engineering.afterlight.openmaker"); // as in electron-builder.yml: its button in the taskbar, and its notices
+const OWN_ID = "personale.openmaker"; // the shortcuts have it too, so that Windows knows that they belong together
+if (WINDOWS) app.setAppUserModelId(OWN ? OWN_ID : "engineering.afterlight.openmaker"); // as in electron-builder.yml: its button in the taskbar, and its notices
 if (!app.requestSingleInstanceLock()) process.exit(); // `app.exit()` would let the rest run
 
 const kept = new Kept(join(folder, "settings.json"));
@@ -305,6 +306,8 @@ function openWindow() {
     // An ordinary web page: it reaches nothing of this computer but what Open Maker gives it.
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
+  // Pinned to the taskbar, Windows would otherwise keep the bare electron.exe: its name, its icon, and nothing that it should open.
+  if (OWN) win.setAppDetails({ appId: OWN_ID, appIconPath: join(HERE, "..", "resources", "personal.ico"), appIconIndex: 0, relaunchCommand: `"${process.execPath}" "${join(HERE, "..")}"`, relaunchDisplayName: "Open Maker personale" });
   const { webContents } = win;
   // The number, too: a page that is newer than this window can tell that there is a new app, should this one ever fail to find it.
   webContents.setUserAgent(`${webContents.getUserAgent()} OpenMakerApp/${app.getVersion()} OpenMakerWindow/${WINDOW}`);
