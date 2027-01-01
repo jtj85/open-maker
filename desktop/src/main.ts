@@ -45,6 +45,7 @@ mkdirSync(folder, { recursive: true, mode: 0o700 });
 app.setPath("userData", folder);
 const OWN_ID = "personale.openmaker"; // the shortcuts have it too, so that Windows knows that they belong together
 if (WINDOWS) app.setAppUserModelId(OWN ? OWN_ID : "engineering.afterlight.openmaker"); // as in electron-builder.yml: its button in the taskbar, and its notices
+if (OWN) app.setToastActivatorCLSID("{6E0B5C52-3C1B-4B0E-9D0A-7C5A1F0E4B31}"); // as in the shortcuts (tools-personal/shortcuts.cjs). With another one Electron writes the one in the Start menu anew, and it opens nothing
 if (!app.requestSingleInstanceLock()) process.exit(); // `app.exit()` would let the rest run
 
 const kept = new Kept(join(folder, "settings.json"));
