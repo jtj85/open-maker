@@ -20,6 +20,7 @@ from open_maker import checks
 from open_maker.designs import Design
 from open_maker.engine.closed import is_closed
 from open_maker.engine.errors import MakerError
+from open_maker.engine.geometry import binary_stl
 from open_maker.parts.named import Part
 from open_maker.server import Maker
 from open_maker.slicer import nest, prepare, project, spools, tune
@@ -83,7 +84,8 @@ def stands_in(job: Job, more: list[str], work: Path, makes: str, looks: Any = No
     first, *others = (one.get("seconds") for one in job.beds)
     assert first == 5698 and not any(others)
     said = "".join(f'<plate><metadata key="index" value="{at}"/><metadata key="prediction" value="{at}00"/><metadata key="weight" value="{at}.25"/></plate>' for at in (1, 2))
-    with zipfile.ZipFile(work / makes, "w") as archive:
+    prepare.shutil.copyfile(work / prepare.BEDS, work / makes)
+    with zipfile.ZipFile(work / makes, "a") as archive:
         archive.writestr("Metadata/slice_info.config", f"<config>{said}</config>")
 
 
@@ -321,6 +323,29 @@ def test_the_beds_are_never_seen_half_written(tmp_path: Path, monkeypatch: pytes
     made.write_bytes(b"sliced")
     job._keep(made)
     assert [(one.name, one.read_bytes()) for one in job.folder.iterdir()] == [(job.file, b"sliced")]
+
+
+def test_in_the_window_the_beds_are_further_apart(tmp_path: Path, slicer: Slicer) -> None:
+    machine = {"printer_model": "Maker One", "printable_area": ["0x0", "250x0", "250x250", "0x250"], "printable_height": "250"}
+    profiles = Profiles(slicer.folder)
+    assert profiles.apart(machine) == (300, 300)
+    (slicer.folder / "system" / "Maker" / "Maker One_buildplate_model.stl").write_bytes(binary_stl(box_of((-132, -142, -1), (132, 134, 0))))
+    assert profiles.apart(machine) == pytest.approx((314.4, 328.8))  # as the Kobra S1 has it, measured in the window
+    file = tmp_path / "beds.3mf"
+    with zipfile.ZipFile(tmp_path / "empty.3mf", "w") as archive:
+        archive.writestr(project.MODEL, "<model/>")
+        archive.writestr(project.SETTINGS, "{}")
+    project.write(tmp_path / "empty.3mf", file, "x", [[Part(f"P{at}", box_of((0, 0, 0), (10, 10, 10)))] for at in range(6)], (250, 250, 250))
+
+    def places() -> list[tuple[float, float]]:
+        with zipfile.ZipFile(file) as archive:
+            assert archive.testzip() is None and len(archive.namelist()) == len(set(archive.namelist()))
+            return [(float(one[9]), float(one[10])) for one in (found[3].split() for found in project._ITEM.findall(archive.read(project.MODEL).decode()))]
+
+    before = places()
+    project.for_the_window(file, (250, 250, 250), (314.4, 328.8))
+    moved = [(round(x - a, 3), round(y - b, 3)) for (a, b), (x, y) in zip(before, places(), strict=True)]
+    assert moved == [(0, 0), (14.4, 0), (28.8, 0), (0, -28.8), (14.4, -28.8), (28.8, -28.8)]
 
 
 def test_the_cube_is_closed() -> None:

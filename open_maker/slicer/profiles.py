@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -10,10 +11,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
+import numpy as np
+
+from ..engine.errors import MakerError
+from ..engine.stl import read_stl_bytes
 from ..words import understood
 
 Profile = dict[str, Any]
 KINDS = ("machine", "process", "filament")
+BETWEEN = 1.2  # a bed begins where the one before it did, and this many times its width further. The slicer knows by the place which bed is meant
 DEEPEST = 12  # so many profiles may stand on each other. More is a circle
 
 
@@ -40,6 +46,19 @@ class Profiles:
         self._lock = threading.Lock()
         self._seen: Any = None
         self._kept: dict[str, dict[str, Profile]] = {}
+
+    def apart(self, printer: Profile) -> tuple[float, float]:
+        """How far one bed is from the next in the window of the slicer. It goes by its drawing of the bed, which may be wider than what can be
+        printed on: 1 mm less on each side, and a fifth more."""
+
+        wide, deep, _ = bed_of(printer) or (0.0, 0.0, 0.0)
+        for file in (self.folder / "system").glob(f"*/{printer.get('printer_model')}_buildplate_model.stl"):
+            with contextlib.suppress(OSError, ValueError, MakerError):
+                corners = np.asarray(read_stl_bytes(file.read_bytes())[1], dtype=np.float64).reshape(-1, 3)
+                size = np.ptp(corners, axis=0)
+                wide, deep = max(wide, round(float(size[0]), 2) - 2), max(deep, round(float(size[1]), 2) - 2)
+                break
+        return wide * BETWEEN, deep * BETWEEN
 
     def _files(self) -> Iterator[tuple[str, Path]]:
         for above in ("system", "user"):  # somebody's own come later, so they count when the name is the same

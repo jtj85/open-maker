@@ -215,6 +215,7 @@ class Printing:
             if self._job and self._job.state == "working":
                 raise MakerError(409, "busy", "The slicer is still preparing another design. Wait for it, or stop it.")
             self._job = job = Job(slicer, self.settings.folder / "prints", design, version.number, groups)
+            job.bed, job.apart = bed_of(machine) or checks.printer_mm, profiles.apart(machine)
             job.faster = tune.quicker(process, others, as_number(machine.get("nozzle_diameter"))) if chosen["auto"] else None
         threading.Thread(target=job.run, args=(pieces, machine, process, [one for one in filaments if one]), name="maker-print", daemon=True).start()
         return job.about()
@@ -277,6 +278,8 @@ class Job:
 
     def __init__(self, slicer: Slicer, above: Path, design: Design, number: int, groups: list[dict[str, Any]]) -> None:
         self.slicer, self.design, self.title, self.number, self.groups = slicer, design.id, design.title, number, groups
+        self.bed: Sequence[float] = checks.printer_mm
+        self.apart: tuple[float, float] | None = None
         self.folder, self.data = above / design.id, above.parent / "slicer"
         self.file = file_name(design.title, number, "3mf")
         self.state, self.step, self.trouble = "working", "beds", ""
@@ -340,7 +343,7 @@ class Job:
         ]  # fmt: skip
         self._slicer([*command, *cubes], work, EMPTY)
         project.colour(work / EMPTY, [group.get("shade", group["hex"]) for group in self.groups])
-        self.beds = project.write(work / EMPTY, work / BEDS, self.title, pieces, bed_of(machine) or checks.printer_mm, self._go_on, self._tune)
+        self.beds = project.write(work / EMPTY, work / BEDS, self.title, pieces, self.bed, self._go_on, self._tune)
         self._keep(work / BEDS)
 
     def _tune(self, _name: str, triangles: list[Triangle]) -> tune.Set:
@@ -375,6 +378,8 @@ class Job:
 
         beside = self.folder / "whole.part"
         shutil.copyfile(made, beside)
+        if self.apart:
+            project.for_the_window(beside, self.bed, self.apart)
         for at in range(1, 100):
             file = self.folder / (self.file if at == 1 else self.file.removesuffix(".3mf") + f"-{at}.3mf")
             try:

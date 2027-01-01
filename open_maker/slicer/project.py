@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import re
 import zipfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -25,10 +26,13 @@ from ..parts.named import Part
 from ..system import put
 from ..words import understood
 from .nest import nest, turn
+from .profiles import BETWEEN
 
-BETWEEN = 1.2  # a bed begins where the one before it did, and this many times its width further. The slicer knows by the place which bed is meant
 NAMESPACES = 'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06"'
 SETTINGS, MODEL, THINGS = "Metadata/project_settings.config", "3D/3dmodel.model", "Metadata/model_settings.config"
+_PLATE = re.compile(r"<plate>(.*?)</plate>", re.DOTALL)
+_ON_IT = re.compile(r'key="object_id" value="(\d+)"')
+_ITEM = re.compile(r'(<item [^>]*?objectid=")(\d+)("[^>]*?transform=")([^"]+)(")')
 Bed = dict[str, Any]
 
 
@@ -84,6 +88,28 @@ def write(empty: Path, file: Path, title: str, colours: Sequence[Sequence[Part]]
         archive.writestr(THINGS, f"{head}<config>{''.join(things)}{''.join(plates)}</config>")
     put(file, packed.getvalue())
     return [{"number": number, "colours": [colour], "parts": sorted(name for name, *_ in pieces)} for number, (colour, pieces) in enumerate(on_beds, 1)]
+
+
+def for_the_window(file: Path, bed: Sequence[float], apart: tuple[float, float]) -> None:
+    """In its window the slicer puts the beds further from each other than it does without one, and what lies on them has to follow.
+    What is written anew goes behind the rest, for the file may have hundreds of megabytes of finished beds in it."""
+
+    with zipfile.ZipFile(file, "a", zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
+        plates = _PLATE.findall(archive.read(THINGS).decode("utf-8"))
+        across = math.ceil(math.sqrt(len(plates)))
+        moves = {thing: ((at % across) * (apart[0] - bed[0] * BETWEEN), -(at // across) * (apart[1] - bed[1] * BETWEEN)) for at, plate in enumerate(plates) for thing in _ON_IT.findall(plate)}
+
+        def moved(item: re.Match[str]) -> str:
+            x, y = moves.get(item[2], (0.0, 0.0))
+            place = item[4].split()
+            place[9], place[10] = f"{float(place[9]) + x:.6f}", f"{float(place[10]) + y:.6f}"
+            return f"{item[1]}{item[2]}{item[3]}{' '.join(place)}{item[5]}"
+
+        model = _ITEM.sub(moved, archive.read(MODEL).decode("utf-8"))
+        before = archive.getinfo(MODEL)
+        archive.filelist.remove(before)
+        del archive.NameToInfo[MODEL]
+        archive.writestr(MODEL, model)
 
 
 def colour(file: Path, shades: Sequence[str]) -> None:
