@@ -1,4 +1,5 @@
 import { Menu, type MenuItemConstructorOptions } from "electron";
+import { menuInWords, type Language } from "./say.ts";
 
 /** What a menu asks of the page. The page hears it as an event, see `web/src/shell/Window.tsx`. */
 export type Asked = "new" | "designs" | "settings" | "list" | "updates" | "relaunch";
@@ -21,7 +22,7 @@ export interface News {
   app: number | null;
 }
 
-export function setMenu({ page, reload, folder, log, newApp, zoom }: Acts, mac: boolean, { ready, coming, app }: News) {
+export function setMenu({ page, reload, folder, log, newApp, zoom }: Acts, mac: boolean, { ready, coming, app }: News, language: Language = "en") {
   const line: MenuItemConstructorOptions = { type: "separator" };
   const settings: MenuItemConstructorOptions = { label: "Settings…", accelerator: "CmdOrCtrl+,", click: () => page("settings") };
   const update: MenuItemConstructorOptions = ready
@@ -62,5 +63,5 @@ export function setMenu({ page, reload, folder, log, newApp, zoom }: Acts, mac: 
     // Only a Mac brings a new window by itself. Elsewhere one gets it by hand.
     { role: "help", submenu: [mac ? window : { label: "Get the newest version…", click: newApp }, { label: "Show the log", click: log }] },
   ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuInWords(language, template)));
 }

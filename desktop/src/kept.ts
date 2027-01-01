@@ -12,6 +12,8 @@ export interface Remembered {
   refused: number;
   /** The Open Maker that this app brings and that did not work here: see `Installed`. */
   unfit: number;
+  /** What the page was put into, where that isn't English. */
+  language?: "it" | undefined;
 }
 
 const whole = (value: unknown): value is number => Number.isInteger(value);
@@ -33,6 +35,7 @@ export function read(text: string): Remembered {
     asked: whole(raw["asked"]) ? raw["asked"] : 0,
     refused: whole(raw["refused"]) ? raw["refused"] : 0,
     unfit: whole(raw["unfit"]) ? raw["unfit"] : 0,
+    ...(raw["language"] === "it" ? { language: "it" as const } : {}),
   };
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { inWords } from "../lang/language";
 import type { Listed } from "./useShell";
 
 const WANTED = "open-maker.notices";
@@ -20,7 +21,7 @@ export function useNotices(designs: Listed[] | null, onOpen: (design: string) =>
     for (const { id, title, busy, versions } of designs) {
       const had = before.current.get(id);
       if (had === undefined || busy || document.hasFocus() || !wanted()) continue;
-      const notice = new Notification(title, { body: versions > had ? `Version ${versions} is ready.` : "Your AI is done, without a new version.", tag: id });
+      const notice = new Notification(title, { body: inWords(versions > had ? `Version ${versions} is ready.` : "Your AI is done, without a new version."), tag: id });
       notice.onclick = () => {
         window.focus();
         onOpen(id);

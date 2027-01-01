@@ -9,6 +9,7 @@ import { Installed } from "./installed.ts";
 import { Kept } from "./kept.ts";
 import { whereTo } from "./links.ts";
 import { setMenu, type Asked, type News } from "./menu.ts";
+import { inWords } from "./say.ts";
 import { afterSwap, bring, hindered, itself, look, ours, PAGE, REFUSED, swapWhenEnded, type NewApp } from "./new-app.ts";
 
 // The app is a window and nothing else. It installs Open Maker the way everybody does, starts it, and shows its page. Everything one
@@ -60,6 +61,9 @@ const installed = brings ? new Installed(home, brings, ofThePerson(process.env),
 const core = new Core(places(), kept.now.port, { gone: () => show("ended"), again: () => void begin(), taken: () => (installed ?? inside)?.notItsFault() }, Number(process.env["OPEN_MAKER_PATIENCE"]) || (OWN ? 180_000 : undefined)); // from its code it starts more slowly, and the computer may be drawing
 if (installed) installed.unfit = kept.now.unfit;
 
+/** In the language of the page. */
+const words = (text: string) => inWords(kept.now.language ?? "en", text);
+
 let win: BrowserWindow | null = null;
 let at: Running | null = null;
 /** What a menu asked for before the page was there. */
@@ -79,7 +83,18 @@ function places(): Places {
 async function show(why?: "first" | "failed" | "ended" | "too-new", because = "") {
   at = null;
   await win?.loadFile(join(HERE, "start.html"), why ? { hash: why } : {}).catch(() => undefined);
-  if (because) await win?.webContents.executeJavaScript(`document.getElementById("because").textContent = ${JSON.stringify(because)}`).catch(() => undefined);
+  if (because) await win?.webContents.executeJavaScript(`document.getElementById("because").textContent = ${JSON.stringify(words(because))}`).catch(() => undefined);
+  if (kept.now.language) await translateStart().catch(() => undefined);
+}
+
+/** The page before the page is written in English. Its texts are fetched, and put back in the other language. */
+async function translateStart() {
+  const page = win?.webContents;
+  if (!page?.getURL().startsWith("file:")) return;
+  const each = '[...document.querySelectorAll("p, b, a")].flatMap((one) => [...one.childNodes]).filter((one) => one.nodeType === 3 && one.data.trim())';
+  const texts = (await page.executeJavaScript(`${each}.map((one) => one.data)`)) as string[];
+  if (!page.getURL().startsWith("file:")) return; // Open Maker is there already
+  await page.executeJavaScript(`{ const now = ${JSON.stringify(texts.map(words))}; ${each}.forEach((one, at) => { one.data = now[at] ?? one.data; }); }`);
 }
 
 let turn = 0;
@@ -122,7 +137,7 @@ async function start(): Promise<Running> {
 /** A question, or something to know, at the window if there is one. */
 async function say(what: { message: string; detail: string; buttons: string[] }): Promise<number> {
   if (ANSWER !== undefined) return Number(ANSWER);
-  const box = { type: "none" as const, defaultId: 0, cancelId: what.buttons.length - 1, ...what };
+  const box = { type: "none" as const, defaultId: 0, cancelId: what.buttons.length - 1, message: words(what.message), detail: words(what.detail), buttons: what.buttons.map(words) };
   return (await (win ? dialog.showMessageBox(win, box) : dialog.showMessageBox(box))).response;
 }
 
@@ -232,7 +247,7 @@ async function ask(asked: Asked) {
 /** The page asks for a folder: another one for the designs (`web/src/shell/FolderChoice.tsx`), or one more in My projects (`DesignsPage.tsx`), so the window can't say what for. It hears the answer as an event, and `null` when nobody chose one. */
 async function chooseFolder() {
   if (!win || !at) return;
-  const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: "Choose a folder", buttonLabel: "Choose", properties: ["openDirectory", "createDirectory"] });
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: words("Choose a folder"), buttonLabel: words("Choose"), properties: ["openDirectory", "createDirectory"] });
   await win?.webContents.executeJavaScript(`window.dispatchEvent(new CustomEvent("open-maker-folder", { detail: ${JSON.stringify(canceled ? null : (filePaths[0] ?? null))} }))`).catch(() => undefined);
 }
 
@@ -266,7 +281,20 @@ function menus(more: Partial<News> = {}) {
     },
     MAC,
     now,
+    kept.now.language,
   );
+}
+
+/** Somebody may have put the page into another language. It says which one it is in. */
+async function learnLanguage() {
+  if (!at || !win?.webContents.getURL().startsWith("http")) return; // the page before the page is always English
+  const said: unknown = await win.webContents.executeJavaScript("document.documentElement.lang").catch(() => undefined);
+  if (!at || typeof said !== "string") return;
+  const language = said === "it" ? "it" : undefined;
+  if (language === kept.now.language) return;
+  kept.set({ language });
+  drawn = false;
+  menus();
 }
 
 let looks: NodeJS.Timeout | undefined;
@@ -274,6 +302,7 @@ let looks: NodeJS.Timeout | undefined;
 /** Every ten seconds, and more often while a new version is being fetched. Without a window nobody sees a menu, and Open Maker may rest. */
 async function lookAtUpdate() {
   clearTimeout(looks);
+  void learnLanguage();
   const health = at && win ? await core.ask<{ update?: { state?: string; version?: string | null } }>("health").catch(() => null) : null;
   const { state, version } = health?.update ?? {};
   if (health) menus({ ready: state === "ready" ? (version ?? null) : null, coming: state === "working" });
@@ -321,7 +350,10 @@ function openWindow() {
     follow(url);
     return { action: "deny" };
   });
-  webContents.on("did-finish-load", () => void lineUp());
+  webContents.on("did-finish-load", () => {
+    void lineUp();
+    void learnLanguage();
+  });
   win.on("resize", () => lineUpSoon());
   let crashed = 0;
   webContents.on("render-process-gone", () => {
@@ -412,7 +444,7 @@ async function end() {
   asking = true;
   const what = await core.atWork();
   if (what !== null) {
-    const question = { type: "question" as const, message: what ? `“${what}” isn’t finished.` : "Something is still being drawn.", detail: "If you quit now, it stops. Every finished version stays.", buttons: ["Keep going", "Stop and quit"], defaultId: 0, cancelId: 0 };
+    const question = { type: "question" as const, message: words(what ? `“${what}” isn’t finished.` : "Something is still being drawn."), detail: words("If you quit now, it stops. Every finished version stays."), buttons: ["Keep going", "Stop and quit"].map(words), defaultId: 0, cancelId: 0 };
     const { response } = await (win ? dialog.showMessageBox(win, question) : dialog.showMessageBox(question));
     if (response === 0) {
       asking = false;
