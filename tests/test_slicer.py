@@ -295,6 +295,17 @@ def test_what_is_set_goes_to_the_piece_and_only_when_it_was_wished(printing: Pri
         assert printing.choose({"auto": True})["process"] == USUAL
 
 
+def test_two_spools_of_one_kind_keep_their_colours(tmp_path: Path) -> None:
+    file = tmp_path / "empty.3mf"
+    with zipfile.ZipFile(file, "w") as archive:
+        archive.writestr(project.SETTINGS, '{"filament_type": ["PLA", "PLA"], "filament_colour": ["#111111"]}')
+        archive.writestr(project.MODEL, "<model/>")
+    project.colour(file, ["#111111", "#222222"])
+    with zipfile.ZipFile(file) as archive:
+        assert json.loads(archive.read(project.SETTINGS)) == {"filament_type": ["PLA", "PLA"], "filament_colour": ["#111111", "#222222"], "filament_colour_info": ["#111111", "#222222"]}
+        assert archive.read(project.MODEL) == b"<model/>"
+
+
 def test_the_cube_is_closed() -> None:
     assert is_closed(prepare.CUBE)
 
@@ -340,6 +351,11 @@ def test_the_spools_in_the_box_are_suggested(printing: Printing, slicer: Slicer,
     there = printing.colours(what)
     assert [one["spool"]["slot"] for one in there["colours"]] == [2] and [one["slot"] for one in there["box"]["lies"]] == [1, 2, 3, 4]
     assert cloud.asked.count("info") == 1  # asked a moment ago
+    assert [one["name"] for one in there["box"]["lies"]] == ["Grey", "White", "Blue", "Yellow"]
+    for slots, shade in ((None, "#f1f0ed"), ([3], "#3e55ab"), ([None], "#f0f0f0")):  # as it was suggested, another one, and none
+        printing.begin({**what, "spools": slots})
+        over(printing, box)
+        assert printing._job and printing._job.groups[0]["shade"] == shade
     cloud.good = "another"  # the session ended, so it enters again
     printing.spools._seen = None
     assert printing.colours(what)["box"]["trouble"] == ""

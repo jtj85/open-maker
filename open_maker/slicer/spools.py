@@ -5,6 +5,7 @@ to the maker of the printer and nowhere else, and is never written down or put i
 
 from __future__ import annotations
 
+import colorsys
 import hashlib
 import json
 import re
@@ -108,8 +109,22 @@ def spools_in(boxes: Any) -> list[Spool]:
                 continue
             left = slot.get("consumables_percent")
             number = slot.get("index")
-            found.append({"slot": at * 4 + (number if type(number) is int else len(found)) + 1, "hex": "#{:02x}{:02x}{:02x}".format(*colour[:3]), "material": str(slot.get("type") or "")[:40], "left": left if type(left) is int and 0 < left <= 100 else None})
+            found.append({"slot": at * 4 + (number if type(number) is int else len(found)) + 1, "hex": "#{:02x}{:02x}{:02x}".format(*colour[:3]), "name": called(*colour[:3]), "material": str(slot.get("type") or "")[:40], "left": left if type(left) is int and 0 < left <= 100 else None})
     return found
+
+
+def called(r: int, g: int, b: int) -> str:
+    """In a list one can only read which is which."""
+
+    hue, strong, light = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    if light < 0.2:
+        return "Black"
+    if strong < 0.15:
+        return "White" if light > 0.88 else "Grey"
+    turn = hue * 360
+    if light < 0.65 and 10 <= turn < 45:
+        return "Brown"
+    return next(name for upto, name in ((12, "Red"), (42, "Orange"), (70, "Yellow"), (165, "Green"), (195, "Turquoise"), (255, "Blue"), (295, "Purple"), (340, "Pink"), (361, "Red")) if turn < upto)
 
 
 def suits(groups: list[dict[str, Any]], spools: list[Spool]) -> list[Spool | None]:

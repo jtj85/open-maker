@@ -406,6 +406,9 @@ interface ChosenProfiles {
 interface Spool {
   slot: number;
   hex: string;
+  name: string;
+  /** The profile for it. */
+  filament?: string | null;
   material: string;
   /** In per cent. */
   left: number | null;

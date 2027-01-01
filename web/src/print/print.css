@@ -7,7 +7,8 @@
 .pop.prepare { width: calc(1.55 * var(--menu)); }
 .its-colours { display: grid; gap: var(--x8); margin-top: var(--x12); }
 .its-colours label > span, .its-beds summary > span { display: flex; align-items: center; gap: var(--x6); min-width: 0; }
-.its-colours small { display: flex; grid-column: 2; align-items: center; gap: var(--x6); margin-top: calc(-1 * var(--x8)); padding-left: var(--x8); }
+.its-colours label > .its-spool { grid-column: 2; margin-top: calc(-1 * var(--x8)); padding-left: var(--x8); color: var(--soft); font-size: var(--text-small); }
+.its-colours .its-spool select { border-color: transparent; color: inherit; }
 .chosen-printer .reads-spools { display: flex; justify-content: flex-start; }
 .reads-spools input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: currentColor; }
 .its-dot { flex: none; width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 50%; }

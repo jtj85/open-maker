@@ -3,9 +3,15 @@ import type { Words } from "./say";
 /** Italian. Made from the lists of all that the page and the computer say: a sentence that is missing here stays English. */
 const words: Words = {
   "same": {
+    "Not in the box": "Non è nell’ACE",
+    "Brown": "Marrone",
+    "Yellow": "Giallo",
+    "Green": "Verde",
+    "Turquoise": "Turchese",
+    "Blue": "Blu",
+    "Purple": "Viola",
     "Suggest the filaments in my ACE": "Suggerisci i filamenti del mio ACE",
     "It asks Anycubic’s cloud what lies in the box, with the account that you signed in with in the slicer. It only reads.": "Chiede al cloud di Anycubic cosa c’è nell’ACE, con l’account con cui hai fatto l’accesso nello slicer. Legge soltanto.",
-    "No spool of this colour in the box": "Nell’ACE non c’è questo colore",
     "To Anycubic": "Ad Anycubic",
     "When you prepare a print, it is asked what lies in the filament box of your printer, with the account of your slicer. Your design doesn’t go there. You can switch it off:": "Quando prepari una stampa, gli viene chiesto cosa c’è nell’ACE della tua stampante, con l’account del tuo slicer. Il progetto non ci va. Puoi spegnerlo:",
     "We don’t count what you do, and there is no account. Four things can leave, and each has its reason.": "Non contiamo quello che fai, e non c’è nessun account. Quattro cose possono uscire, e ognuna ha il suo motivo.",
@@ -1472,10 +1478,9 @@ const words: Words = {
     "”. It goes when you": "”. Parte quando"
   },
   "like": {
-    "Place {0}": "Posto {0}",
-    "Place {0}, another shade": "Posto {0}, altra tonalità",
-    "Place {0}, {1} % left": "Posto {0}, resta il {1} %",
-    "Place {0}, another shade, {1} % left": "Posto {0}, altra tonalità, resta il {1} %",
+    "Place {0}: {1}": "Posto {0}: {1}",
+    "Place {0}: {1}, {2} %": "Posto {0}: {1}, {2} %",
+    "Spool for {0}": "Bobina per {0}",
     "Higher layers, so faster: {0}": "Strati più alti, quindi più veloci: {0}",
     "With supports: {0}": "Con supporti: {0}",
     "With a brim: {0}": "Con bordo di adesione: {0}",

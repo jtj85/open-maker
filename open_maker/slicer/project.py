@@ -7,6 +7,7 @@ slicer's own way to arrange them, a design in many parts takes it minutes, and h
 from __future__ import annotations
 
 import io
+import json
 import math
 import zipfile
 from collections.abc import Callable, Sequence
@@ -22,6 +23,7 @@ from ..engine.stl import Triangle
 from ..parts.bed import lying
 from ..parts.named import Part
 from ..system import put
+from ..words import understood
 from .nest import nest, turn
 
 BETWEEN = 1.2  # a bed begins where the one before it did, and this many times its width further. The slicer knows by the place which bed is meant
@@ -82,6 +84,21 @@ def write(empty: Path, file: Path, title: str, colours: Sequence[Sequence[Part]]
         archive.writestr(THINGS, f"{head}<config>{''.join(things)}{''.join(plates)}</config>")
     put(file, packed.getvalue())
     return [{"number": number, "colours": [colour], "parts": sorted(name for name, *_ in pieces)} for number, (colour, pieces) in enumerate(on_beds, 1)]
+
+
+def colour(file: Path, shades: Sequence[str]) -> None:
+    """Of the colours that it is given the slicer keeps the first only, and then it can't tell two spools of one kind apart."""
+
+    with zipfile.ZipFile(file) as archive:
+        its = {name: archive.read(name) for name in archive.namelist()}
+    settings = understood(its[SETTINGS])
+    settings["filament_colour"] = settings["filament_colour_info"] = list(shades)
+    its[SETTINGS] = json.dumps(settings, ensure_ascii=False, indent=4).encode()
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
+        for name, content in its.items():
+            archive.writestr(name, content)
+    put(file, packed.getvalue())
 
 
 def _mesh(triangles: Any) -> str:

@@ -174,7 +174,7 @@ class Printing:
             return {"colours": [{**group, "filament": _filament(group["material"], chosen)} for group in groups], **chosen}
         box: dict[str, Any] = {"lies": [], "trouble": ""}
         try:
-            box["lies"] = self.spools.there(profiles.folder, str(chosen["printer"]))
+            box["lies"] = [{**one, "filament": _filament(one["material"], chosen)} for one in self.spools.there(profiles.folder, str(chosen["printer"]))]
         except MakerError as exc:  # one can print without knowing it
             box["trouble"] = str(exc)
         found = suits(groups, box["lies"])
@@ -204,8 +204,12 @@ class Printing:
         for group, name in zip(groups, wanted, strict=True):
             group["filament"] = name
         if self.reads_spools:  # in the slicer they have the colour of their spool, so it finds the right place in the box by itself
-            for group, spool in zip(groups, suits(groups, self.spools.last()), strict=True):
-                group["shade"] = spool["hex"] if spool else group["hex"]
+            lies = {one["slot"]: one for one in self.spools.last()}
+            slots = given.get("spools")
+            if not isinstance(slots, list) or len(slots) != len(groups):
+                slots = [one and one["slot"] for one in suits(groups, self.spools.last())]
+            for group, slot in zip(groups, slots, strict=True):
+                group["shade"] = lies[slot]["hex"] if type(slot) is int and slot in lies else group["hex"]
         with self._lock:
             if self._job and self._job.state == "working":
                 raise MakerError(409, "busy", "The slicer is still preparing another design. Wait for it, or stop it.")
@@ -334,6 +338,7 @@ class Job:
             "--arrange", "1", "--export-3mf", EMPTY, "--outputdir", str(work),
         ]  # fmt: skip
         self._slicer([*command, *cubes], work, EMPTY)
+        project.colour(work / EMPTY, [group.get("shade", group["hex"]) for group in self.groups])
         self.beds = project.write(work / EMPTY, work / BEDS, self.title, pieces, bed_of(machine) or checks.printer_mm, self._go_on, self._tune)
         self._keep(work / BEDS)
 

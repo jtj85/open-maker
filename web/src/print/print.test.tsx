@@ -68,7 +68,7 @@ describe("preparing a print", () => {
     await open();
     fireEvent.change(await screen.findByLabelText("Filament for White"), { target: { value: "PETG @One" } });
     fireEvent.click(screen.getByRole("button", { name: "Prepare" }));
-    expect(prepare).toHaveBeenCalledWith("box", 3, ["PETG @One"]);
+    expect(prepare).toHaveBeenCalledWith("box", 3, ["PETG @One"], undefined);
     expect(await screen.findByText("2 beds")).toBeTruthy();
     expect(screen.getByText("1 d 3 h")).toBeTruthy();
     expect(screen.getByText("1.05 kg")).toBeTruthy();
@@ -79,19 +79,25 @@ describe("preparing a print", () => {
 
   it("says which spool in the box goes with each colour, and when there is none or it can't be read", async () => {
     vi.spyOn(api, "beds").mockResolvedValue({ state: "none" });
-    const lies = [{ slot: 2, hex: "#f1f0ed", material: "PLA", left: 91 }];
-    const colours = vi.spyOn(api, "printColours").mockResolvedValue({ ...chosen, colours: [{ ...white, spool: { ...lies[0]!, alike: true } }, { ...white, hex: "#808080", name: "Grey", spool: { slot: 1, hex: "#333333", material: "PLA", left: 50, alike: false } }, { ...white, hex: "#6a3fa0", name: "Purple", spool: null }], box: { lies, trouble: "" } });
+    const lies = [{ slot: 2, hex: "#f1f0ed", name: "White", material: "PLA", left: 91, filament: "PLA @One" }, { slot: 1, hex: "#333333", name: "Black", material: "PETG", left: null, filament: "PETG @One" }];
+    const colours = vi.spyOn(api, "printColours").mockResolvedValue({ ...chosen, colours: [{ ...white, spool: { ...lies[0]!, alike: true } }, { ...white, hex: "#808080", name: "Grey", spool: { ...lies[1]!, alike: false } }, { ...white, hex: "#6a3fa0", name: "Purple", spool: null }], box: { lies, trouble: "" } });
     const { unmount } = card();
     await open();
-    expect(await screen.findByText("Place 2, 91 % left")).toBeTruthy();
-    expect(screen.getByText("Place 1, another shade, 50 % left")).toBeTruthy();
-    expect(screen.getByText("No spool of this colour in the box")).toBeTruthy();
+    expect(await screen.findByLabelText("Spool for White")).toHaveProperty("value", "2");
+    const purple = screen.getByLabelText("Spool for Purple");
+    expect(purple).toHaveProperty("value", "");
+    const prepare = vi.spyOn(api, "prepare").mockResolvedValue(made);
+    fireEvent.change(purple, { target: { value: "1" } }); // it is printed in another colour, and with what that spool is of
+    expect(screen.getByLabelText("Filament for Purple")).toHaveProperty("value", "PETG @One");
+    expect(screen.getAllByText("Place 2: White, 91 %").length).toBe(3);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Prepare" })); });
+    expect(prepare).toHaveBeenCalledWith("box", 3, ["PLA @One", "PLA @One", "PETG @One"], [2, 1, 1]);
     unmount();
     colours.mockResolvedValue({ ...chosen, colours: [white], box: { lies: [], trouble: "The filament box could not be read. Are you online?" } });
     card();
     await open();
     expect(await screen.findByText(/could not be read/)).toBeTruthy();
-    expect(screen.queryByText("No spool of this colour in the box")).toBeNull();
+    expect(screen.queryByLabelText("Spool for White")).toBeNull();
   });
 
   it("says how far it is, and which version the beds are of", async () => {

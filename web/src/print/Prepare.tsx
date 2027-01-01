@@ -50,7 +50,7 @@ export function Prepare({ version: { design, number }, on, onOpen, wait, onSetti
     setWrong("");
     what.catch((error: unknown) => setWrong(said(error)));
   };
-  const begin = (filaments: string[]) => does(api.prepare(design, number, filaments).then((now) => { setBeds(now); setAgain(false); }));
+  const begin = (filaments: string[], spools?: (number | null)[]) => does(api.prepare(design, number, filaments, spools).then((now) => { setBeds(now); setAgain(false); }));
   const ready = beds?.file && !again;
 
   return (
@@ -86,25 +86,33 @@ export function Prepare({ version: { design, number }, on, onOpen, wait, onSetti
   );
 }
 
-const spool = ({ slot, left, alike }: { slot: number; left: number | null; alike?: boolean }) =>
-  left === null ? (alike ? `Place ${slot}` : `Place ${slot}, another shade`) : alike ? `Place ${slot}, ${left} % left` : `Place ${slot}, another shade, ${left} % left`;
+/** In a list: where it lies, its colour, and how much there is. */
+const spool = ({ slot, name, left }: { slot: number; name: string; left: number | null }) => (left === null ? `Place ${slot}: ${name}` : `Place ${slot}: ${name}, ${left} %`);
 
 /** Before it begins: one filament for each colour of the design. */
-function Colours({ design, number, waits, onBegin, onSettings }: { design: string; number: number; waits: boolean; onBegin: (filaments: string[]) => void; onSettings: () => void }) {
+function Colours({ design, number, waits, onBegin, onSettings }: { design: string; number: number; waits: boolean; onBegin: (filaments: string[], spools?: (number | null)[]) => void; onSettings: () => void }) {
   const [there, setThere] = useState<PrintColours | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [spools, setSpools] = useState<(number | null)[]>([]);
   const [wrong, setWrong] = useState("");
   const [pressed, setPressed] = useState(false);
   useEffect(() => {
     let here = true;
     api.printColours(design, number).then(
-      (now) => { if (here) { setThere(now); setChosen(now.colours.map((one) => one.filament ?? "")); } },
+      (now) => { if (here) { setThere(now); setChosen(now.colours.map((one) => one.filament ?? "")); setSpools(now.colours.map((one) => one.spool?.slot ?? null)); } },
       (error: unknown) => here && setWrong(said(error)),
     );
     return () => { here = false; };
   }, [design, number]);
   if (wrong) return <p className="red" role="alert">{wrong}</p>;
   if (!there) return <p role="status">Looking at the colours</p>;
+  const lies = (at: number) => there.box?.lies.find((one) => one.slot === spools[at]);
+  /** With the spool comes the filament that it is of. */
+  const lay = (at: number, slot: number | null) => {
+    const its = there.box?.lies.find((one) => one.slot === slot)?.filament;
+    setSpools(spools.map((was, which) => (which === at ? slot : was)));
+    if (its) setChosen(chosen.map((was, which) => (which === at ? its : was)));
+  };
   const process = there.processes.find((one) => one.name === there.process)?.says;
   return (
     <>
@@ -117,14 +125,22 @@ function Colours({ design, number, waits, onBegin, onSettings }: { design: strin
             <select aria-label={`Filament for ${one.name || one.hex}`} value={chosen[at]} onChange={(event) => setChosen(chosen.map((was, its) => (its === at ? event.target.value : was)))}>
               {there.filaments.map((each) => <option key={each.name} value={each.name}>{each.says}</option>)}
             </select>
-            {there.box && !there.box.trouble ? <small>{one.spool ? <><i className="its-dot" style={{ background: one.spool.hex }} /> <span>{spool(one.spool)}</span></> : <span className="red">No spool of this colour in the box</span>}</small> : null}
+            {there.box?.lies.length ? (
+              <span className="its-spool">
+                <i className="its-dot" style={{ background: lies(at)?.hex ?? "transparent" }} />
+                <select aria-label={`Spool for ${one.name || one.hex}`} value={spools[at] ?? ""} onChange={(event) => lay(at, Number(event.target.value) || null)}>
+                  {there.box.lies.map((each) => <option key={each.slot} value={each.slot}>{spool(each)}</option>)}
+                  <option value="">Not in the box</option>
+                </select>
+              </span>
+            ) : null}
           </label>
         ))}
       </section>
       {there.box?.trouble ? <p className="hint" role="status">{there.box.trouble}</p> : null}
       <div>
         <button type="button" className="link" onClick={onSettings}>Printer and profiles</button>
-        <button type="button" className="strong" disabled={waits || pressed} onClick={() => { setPressed(true); window.setTimeout(() => setPressed(false), 2000); onBegin(chosen); }}>Prepare</button>
+        <button type="button" className="strong" disabled={waits || pressed} onClick={() => { setPressed(true); window.setTimeout(() => setPressed(false), 2000); if (there.box) onBegin(chosen, spools); else onBegin(chosen); }}>Prepare</button>
       </div>
     </>
   );
