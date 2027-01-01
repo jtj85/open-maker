@@ -21,6 +21,7 @@ from ..engine.geometry import viewer_mesh
 from ..engine.stl import Triangle
 from ..parts.bed import lying
 from ..parts.named import Part
+from ..system import put
 from .nest import nest, turn
 
 BETWEEN = 1.2  # a bed begins where the one before it did, and this many times its width further. The slicer knows by the place which bed is meant
@@ -79,7 +80,7 @@ def write(empty: Path, file: Path, title: str, colours: Sequence[Sequence[Part]]
         archive.writestr(MODEL, model)
         archive.writestr(SETTINGS, settings)
         archive.writestr(THINGS, f"{head}<config>{''.join(things)}{''.join(plates)}</config>")
-    file.write_bytes(packed.getvalue())
+    put(file, packed.getvalue())
     return [{"number": number, "colours": [colour], "parts": sorted(name for name, *_ in pieces)} for number, (colour, pieces) in enumerate(on_beds, 1)]
 
 

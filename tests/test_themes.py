@@ -30,10 +30,10 @@ def test_a_theme_is_read() -> None:
 
 def test_the_ready_made_ones_are_such_files() -> None:
     files = sorted(READY.glob("*.json"))
-    assert len(files) == 8
+    assert len(files) == 9
     for file in files:
         theme = read_theme(file.read_bytes())
-        assert theme["name"].lower() == file.stem and theme["by"] == "Afterlight Engineering"
+        assert theme["name"].lower() == file.stem and theme["by"] == ("" if file.stem == "castle" else "Afterlight Engineering")
 
 
 @pytest.mark.parametrize(

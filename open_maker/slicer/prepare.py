@@ -301,10 +301,10 @@ class Job:
         """The slicer takes a cube of each filament, only to write down the profiles. Then the pieces take the place of the cubes."""
 
         for name, one in (("machine", machine), ("process", process), *((f"filament-{at}", one) for at, one in enumerate(filaments, 1))):
-            (work / f"{name}.json").write_text(json.dumps(one, ensure_ascii=False), encoding="utf-8")
+            put(work / f"{name}.json", json.dumps(one, ensure_ascii=False).encode())
         cubes = [f"cube-{at}.stl" for at in range(1, len(filaments) + 1)]
         for cube in cubes:
-            (work / cube).write_bytes(binary_stl(CUBE))
+            put(work / cube, binary_stl(CUBE))
         command = [
             "--load-settings", "machine.json;process.json",
             "--load-filaments", ";".join(f"filament-{at}.json" for at in range(1, len(filaments) + 1)),
