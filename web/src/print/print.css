@@ -1,0 +1,20 @@
+/* The printer and its profiles, and the beds that the slicer made ready. */
+.chosen-printer { display: grid; gap: var(--x12); margin-bottom: var(--x24); }
+.chosen-printer label, .its-colours label { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2.2fr); align-items: center; gap: var(--x12); }
+.chosen-printer p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--x12); }
+.chosen-printer select, .its-colours select { width: 100%; min-width: 0; height: var(--press); padding: 0 var(--x8); border: 1px solid var(--line); border-radius: var(--x8); background: var(--paper); color: var(--ink); text-overflow: ellipsis; }
+.chosen-printer option, .its-colours option { background: var(--paper); color: var(--ink); }
+.pop.prepare { width: calc(1.55 * var(--menu)); }
+.its-colours { display: grid; gap: var(--x8); margin-top: var(--x12); }
+.its-colours label > span, .its-beds summary > span { display: flex; align-items: center; gap: var(--x6); min-width: 0; }
+.its-dot { flex: none; width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 50%; }
+.its-beds { display: grid; gap: 1px; max-height: min(320px, 45dvh); margin: var(--x12) 0 0; padding: 0; overflow-y: auto; scrollbar-width: thin; list-style: none; }
+.its-beds summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) max-content minmax(48px, max-content); align-items: center; gap: var(--x8); padding: var(--x6) var(--x4); border-radius: var(--x6); cursor: pointer; font-variant-numeric: tabular-nums; }
+.its-beds summary > span { white-space: nowrap; }
+.its-beds summary:hover { background: var(--over); }
+.its-beds summary > span:nth-child(n + 3) { justify-content: flex-end; }
+.its-beds small { display: block; padding: 0 var(--x8) var(--x8) 26px; overflow-wrap: anywhere; }
+.prepare > div > button { flex: none; width: auto; min-height: var(--press); }
+.prepare > div > .link { padding: 0; }
+.prepare > div > .strong { padding: 0 var(--x16); }
+.prepare .hint > span { display: block; }

@@ -8,6 +8,8 @@ import { Words } from "./atwork/Words";
 import { AroundTheBox, Bring, commandsOf, Help, useBrought } from "./bring";
 import { Adjust } from "./components/Adjust";
 import { usable } from "./components/PickAI";
+import { Prepare } from "./print/Prepare";
+import { PrinterChoice } from "./print/PrinterChoice";
 import { Colour } from "./filaments/Colour";
 import { useColours } from "./filaments/useColours";
 import { useFolders } from "./explorer/useFolders";
@@ -363,6 +365,7 @@ export function App() {
           }}
         </Pop>
       </div>
+      {health && !health.hosted ? <div className="group"><Prepare key={version.design} version={version} on={health.slicer === true} onOpen={() => void maker.save()} wait={wait} onSettings={() => setPart("workshop")} /></div> : null}
       {health?.print_page ? <div className="group"><Printed key={version.design} version={version} title={design.title} page={health.print_page} onOpen={() => void maker.save()} wait={wait} /></div> : null}
     </>
   ) : null;
@@ -464,7 +467,7 @@ export function App() {
       <Bring brought={brought} files={files} onArrived={() => { back(); setFolded((is) => ({ ...is, chat: false })); }} />
       {panel === "help" ? <Help commands={commands} onClose={() => setPanel(null)} /> : null}
     </Window>
-    {part && health ? <Settings health={health} section={part} onSection={setPart} ai={health.hosted ? <IncludedAI health={health} does={maker.ai} onChanged={() => void maker.refresh()} /> : <YourAI ais={health.ais} does={maker.ai} />} onChanged={() => void maker.refresh()} onFolder={folder} onClose={() => setPart(null)} /> : null}
+    {part && health ? <Settings health={health} printer={health.hosted ? undefined : <PrinterChoice onChanged={() => void maker.refresh()} />} section={part} onSection={setPart} ai={health.hosted ? <IncludedAI health={health} does={maker.ai} onChanged={() => void maker.refresh()} /> : <YourAI ais={health.ais} does={maker.ai} />} onChanged={() => void maker.refresh()} onFolder={folder} onClose={() => setPart(null)} /> : null}
     </AroundTheBox>
   );
 }

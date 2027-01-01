@@ -12,7 +12,7 @@ import re
 from typing import Any
 from urllib.parse import quote
 
-from ..checks import BED_MM
+from .. import checks
 from ..designs import Designs, Version
 from ..engine.errors import MakerError, envelope
 from ..files import file_name
@@ -50,9 +50,9 @@ def saved_as(name: str) -> dict[str, str]:
 
 def _about(design: str, version: Version, parts: tuple[Part, ...]) -> dict[str, Any]:
     found = measured(design, version.number, parts)
-    on_it = bed.laid(parts, BED_MM)
+    on_it = bed.laid(parts, checks.printer_mm)
     return {
         "parts": [{"move": list(step.move), "begins": step.begins, "ends": step.ends, "opens": opens[0] if opens else None} for step, opens in zip(found.steps, found.opens, strict=True)],
         "together": look.together(parts, found),
-        "bed": {"fits": on_it.beds == 1 and not on_it.too_large, "says": bed.says(on_it, BED_MM)},
+        "bed": {"fits": on_it.beds == 1 and not on_it.too_large, "says": bed.says(on_it, checks.printer_mm)},
     }

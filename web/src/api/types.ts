@@ -384,6 +384,58 @@ export interface Outside {
   wish: { number: number; design: string; title: string; by: string } | null;
 }
 
+/** A profile of the slicer, and how it is called in a list for one printer. */
+export interface PrintProfile {
+  name: string;
+  says: string;
+  material?: string;
+}
+
+interface ChosenProfiles {
+  printer: string;
+  processes: PrintProfile[];
+  filaments: PrintProfile[];
+  process: string | null;
+  filament: string | null;
+  /** Each piece gets the settings that suit it. */
+  auto?: boolean;
+}
+
+/** The slicer on this computer. What can be chosen is only there when it is connected. */
+export interface Slicer extends Partial<ChosenProfiles> {
+  here: boolean;
+  on: boolean;
+  printers?: { name: string; model: string; nozzle: string; bed: number[] }[];
+}
+
+interface PrintColour {
+  hex: string;
+  material: string;
+  name: string;
+  parts: number;
+  filament: string | null;
+}
+
+export interface PrintColours extends ChosenProfiles {
+  colours: PrintColour[];
+}
+
+/** What the slicer made ready, or how far it is. `file`: it can be opened already. */
+export interface Beds {
+  state: "none" | "working" | "done" | "failed" | "stopped";
+  step?: "beds" | "times";
+  trouble?: string;
+  number?: number;
+  colours?: PrintColour[];
+  beds?: { number: number; colours: number[]; parts: string[]; seconds?: number; grams?: number }[];
+  file?: string | null;
+  sliced?: boolean;
+  /** How many pieces got a setting of their own. Nothing when the profile was for all. */
+  tuned?: { quick: number; supports: number; brim: number } | null;
+  /** The title of another design that it is busy with. */
+  busy?: string;
+}
+
 export interface Health extends Limits {
   version: string;
   /** Where the source code of exactly this version lies. Settings, About shows it. */
@@ -400,6 +452,8 @@ export interface Health extends Limits {
   takes: Takes;
   /** Where “Order a print” leads; without it there is no such button. */
   print_page: string | null;
+  /** The slicer is connected, and a printer is chosen. */
+  slicer?: boolean;
   update: Update;
   /** The plugin “Filament colours” is switched on. */
   filaments?: boolean;

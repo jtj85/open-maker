@@ -46,6 +46,7 @@ from .roots import FIRST, Roots
 from .scene import says as scenes
 from .scene.plays import Plays
 from .settings import Settings
+from .slicer.prepare import Printing
 from .steps import page as steps
 from .turn import BY_HAND, OVER, Turn, changed, describe, may_run, set_by_hand
 from .updates import SIX_HOURS, Updates
@@ -100,6 +101,7 @@ class Maker:
         self.plugins = Plugins(self.settings, own_computer=not hosted.on())
         self.filaments = Filaments(self.settings, self.designs)
         self.plugins.build_in(CARD, lambda: self.filaments.on, self.filaments.switch)
+        self.printing = Printing(self.settings, self.designs)
         self.updates = Updates(self.settings, idle=lambda: not self.turns and not self.engine.at_work)
         self.ours = OurDesigns(self.settings)
         self.door = ToolDoor()
@@ -120,7 +122,7 @@ class Maker:
         return {
             "version": __version__, "source": hosted.source(SOURCE), "api": API, "busy": bool(self.turns) or self.engine.at_work, "draws": reason is None, "why_not": reason, "designs_folder": shown(self.designs.folder), "designs": self.folder.describe(), "knows": self.designs.knows(), "knows_chars": Designs.MAX_KNOWS,
             "ais": self.ais.describe(), "facings": spot.FACINGS, "message_chars": MAX_MESSAGE, "takes": self.brought.limits(),
-            "update": self.updates.describe(), "plugins_busy": self.plugins.at_work, "plugins_when": self.plugins.when(), "print_page": PRINT_PAGE or None, "examples": self.ours.all(), "examples_state": self.ours.state(), "examples_on": self.ours.on, "filaments": self.filaments.on,
+            "update": self.updates.describe(), "plugins_busy": self.plugins.at_work, "plugins_when": self.plugins.when(), "print_page": PRINT_PAGE or None, "slicer": self.printing.on, "examples": self.ours.all(), "examples_state": self.ours.state(), "examples_on": self.ours.on, "filaments": self.filaments.on,
             **hosted.about(self.left.about() if self.ais.key.included else None),
         }  # fmt: skip
 
@@ -418,6 +420,20 @@ class Maker:
             return {"plugins": self.plugins.switch(given.get("name"), given.get("yes"))}
         if path.startswith("/api/filaments"):
             return self.filaments.post(path.removeprefix("/api/filaments"), given)
+        if path == "/api/slicer":
+            return self.printing.choose(given) if given else self.printing.about()
+        if path == "/api/print":
+            return self.printing.now(given)
+        if path == "/api/print/colours":
+            return self.printing.colours(given)
+        if path == "/api/print/begin":
+            return self.printing.begin(given)
+        if path == "/api/print/stop":
+            self.printing.stop()
+            return self.printing.now(given)
+        if path == "/api/print/open":
+            self.printing.open(given)
+            return {}
         if path == "/api/updates":
             self.updates.switch(given.get("on"))
             return self.updates.describe()

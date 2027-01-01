@@ -15,21 +15,22 @@ from . import pieces
 from .engine.closed import open_edges
 from .engine.stl import Triangle
 
-BED_MM = (256.0, 256.0, 256.0)
+BED_MM = (256.0, 256.0, 256.0)  # as most printers at home have it
+printer_mm: tuple[float, float, float] = BED_MM  # of the printer that somebody chose (slicer/prepare.py)
 ON_THE_BED_MM = 0.05
 STEEPEST = float(np.cos(np.radians(44)))  # what leans out further than 46 degrees hangs: at 45 a drawn edge may be a little over
 A_LITTLE_MM2 = 15.0  # hanging, which any printer bridges
 STEADY = 0.06  # of its shadow on the bed, less than this and a part easily comes loose
 
 
-def look(triangles: list[Triangle], bed: tuple[float, float, float] = BED_MM) -> list[dict[str, str]]:
+def look(triangles: list[Triangle], bed: tuple[float, float, float] | None = None) -> list[dict[str, str]]:
     corners = np.asarray(triangles, dtype=np.float64)
     low, high = corners.reshape(-1, 3).min(axis=0), corners.reshape(-1, 3).max(axis=0)
     across = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
     twice = np.linalg.norm(across, axis=1)
     area, down = twice / 2, -across[:, 2] / np.maximum(twice, 1e-12)
     on_the_bed = (corners[:, :, 2] < low[2] + ON_THE_BED_MM).all(axis=1)
-    return [_solid(triangles), _pieces(triangles), _fits(high - low, bed), _stands(area, on_the_bed, down), _hangs(triangles, area, on_the_bed, down)]
+    return [_solid(triangles), _pieces(triangles), _fits(high - low, bed or printer_mm), _stands(area, on_the_bed, down), _hangs(triangles, area, on_the_bed, down)]
 
 
 def _row(name: str, label: str, good: bool, says: str) -> dict[str, str]:

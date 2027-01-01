@@ -1,5 +1,5 @@
 import type { Where } from "../explorer/where";
-import type { AboutAI, AllDesigns, Change, CheckRow, Deleted, Design, DesignInList, FolderHere, FolderPlan, Filament, Filaments, FoundFilaments, Health, Kept, Line, Mesh, Outside, Permission, Plugin, Question, Update, Version, WholeDesign } from "./types";
+import type { AboutAI, AllDesigns, Beds, Change, CheckRow, Deleted, Design, DesignInList, FolderHere, FolderPlan, Filament, Filaments, FoundFilaments, Health, Kept, Line, Mesh, Outside, Permission, Plugin, PrintColours, Question, Slicer, Update, Version, WholeDesign } from "./types";
 import { through } from "../lib/awake";
 import { below } from "../lib/below";
 import { isHosted, setHosted } from "../lib/hosted";
@@ -112,6 +112,13 @@ export const api = {
   ours: (on: boolean) => ask<{ on: boolean }>("/api/ours", { on }),
   /** Look for a new version: at once, or only if the last time was six hours ago. */
   look: (now: boolean) => ask<Update>("/api/updates/look", { now }),
+  slicer: () => ask<Slicer>("/api/slicer", {}),
+  chooseSlicer: (what: { on?: boolean; auto?: boolean; printer?: string; process?: string; filament?: string }) => ask<Slicer>("/api/slicer", what),
+  printColours: (design: string, number: number) => ask<PrintColours>("/api/print/colours", { design, number }),
+  beds: (design: string) => ask<Beds>("/api/print", { design }),
+  prepare: (design: string, number: number, filaments: string[]) => ask<Beds>("/api/print/begin", { design, number, filaments }),
+  stopPreparing: (design: string) => ask<Beds>("/api/print/stop", { design }),
+  openBeds: (design: string) => ask<object>("/api/print/open", { design }),
   filaments: () => ask<Filaments>("/api/filaments"),
   findFilaments: (what: { words: string } | { maker: string; line: string }) => ask<FoundFilaments>("/api/filaments/find", what),
   myFilament: (id: string, yes: boolean) => ask<{ mine: Filament[] }>("/api/filaments/mine", { id, yes }),

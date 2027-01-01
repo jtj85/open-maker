@@ -7,7 +7,7 @@ import zipfile
 from collections.abc import Mapping, Sequence
 from xml.sax.saxutils import escape
 
-from ..checks import BED_MM
+from .. import checks
 from ..engine.geometry import binary_stl, viewer_mesh
 from ..filaments.filament import Filament
 from ..files import MADE_WITH, file_name, materials_of, pack
@@ -17,12 +17,13 @@ from .named import Part
 BETWEEN_BEDS_MM = 40.0
 
 
-def three_mf(parts: Sequence[Part], title: str, bed: tuple[float, float, float] = BED_MM, filament: Filament | None = None, dressed: Mapping[str, Filament] | None = None) -> bytes:
+def three_mf(parts: Sequence[Part], title: str, bed: tuple[float, float, float] | None = None, filament: Filament | None = None, dressed: Mapping[str, Filament] | None = None) -> bytes:
     """Each part is an object with its name, lying as it is printed, in ``filament`` or in its own. No two of them touch.
 
     A 3MF knows one bed. What doesn't fit on it any more lies beside it, where every slicer shows it.
     """
 
+    bed = bed or checks.printer_mm
     objects, items = [], []
     material, painted = materials_of([(dressed or {}).get(part.name, filament) for part in parts], len(parts) + 1)
     for at, (name, triangles, place) in enumerate(laid(parts, bed).parts, 1):

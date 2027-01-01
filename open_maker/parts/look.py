@@ -15,7 +15,8 @@ from .named import Part
 Row = dict[str, str]
 
 
-def rows(parts: Sequence[Part], measured: Measured, bed: tuple[float, float, float] = checks.BED_MM) -> list[Row]:
+def rows(parts: Sequence[Part], measured: Measured, bed: tuple[float, float, float] | None = None) -> list[Row]:
+    bed = bed or checks.printer_mm
     found = []
     for at, part in enumerate(parts, 1):
         for row in checks.look(lying(part), bed):
