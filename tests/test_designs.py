@@ -442,15 +442,15 @@ def test_a_key_is_kept_where_only_you_can_read_it(ask: Ask, maker: Maker) -> Non
     assert "sk-test" not in file.read_text(encoding="utf-8")
 
 
-def test_the_print_button_leads_to_our_page(ask: Ask, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_there_is_no_print_button_unless_it_leads_somewhere(ask: Ask, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "printed" not in json.dumps([one["name"] for one in ask("/api/plugins")[1]["data"]["plugins"]])  # no plugin, so nobody can switch it off
     for one in ask("/api/plugins")[1]["data"]["plugins"]:
         if one["on"]:
             ask("/api/plugins/switch", {"name": one["name"], "yes": False})
-    assert ask("/api/health")[1]["data"]["print_page"] == "https://afterlight.engineering/custom"
-    with monkeypatch.context() as off:
-        off.setattr("open_maker.server.PRINT_PAGE", "")
-        assert ask("/api/health")[1]["data"]["print_page"] is None
+    assert ask("/api/health")[1]["data"]["print_page"] is None
+    with monkeypatch.context() as on:
+        on.setattr("open_maker.server.PRINT_PAGE", "https://example.com/print")
+        assert ask("/api/health")[1]["data"]["print_page"] == "https://example.com/print"
 
 
 def test_the_name_follows_the_design_until_the_person_names_it(ask: Ask, maker: Maker) -> None:

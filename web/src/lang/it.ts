@@ -1083,7 +1083,7 @@ const words: Words = {
     "your rights, and outside Open Maker’s locked box:": "i tuoi permessi, e fuori dall’ambiente protetto di Open Maker:",
     "your words, the files and pictures you add, and the design it works on, with its program, pictures of it, and what was said before.": "le tue parole, i file e le immagini che aggiungi, e il progetto su cui lavora, con il suo programma, le sue immagini e quanto detto prima.",
     "“Download” in a design has its files. In My projects you can choose several designs and download them together.": "“Scarica” in un progetto contiene i suoi file. In I miei progetti puoi scegliere più progetti e scaricarli insieme.",
-    "“Shop” and “Order a print” open our website, and your design goes there only if you attach its file.": "“Negozio” e “Ordina una stampa” aprono il nostro sito, e il tuo progetto ci arriva solo se alleghi il suo file.",
+    "“Shop” opens our website, and your design goes there only if you attach its file.": "“Negozio” apre il nostro sito, e il tuo progetto ci arriva solo se alleghi il suo file.",
     "“Shop” and “Order a print” open our website. Your design goes there only if you attach its file.": "“Negozio” e “Ordina una stampa” aprono il nostro sito. Il tuo progetto ci arriva solo se alleghi il suo file.",
     "“files” in the folder of this design is a link that leads somewhere else. Take it away there, and send your message again.": "“files” nella cartella di questo progetto è un collegamento che porta altrove. Toglilo da lì e invia di nuovo il messaggio.",
     "” in it.": "”.",
