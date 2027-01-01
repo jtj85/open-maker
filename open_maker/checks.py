@@ -14,10 +14,10 @@ import numpy as np
 from . import pieces
 from .engine.closed import open_edges
 from .engine.stl import Triangle
+from .hanging import LOOSE_MM2, ON_THE_BED_MM, loose_mm2
 
 BED_MM = (256.0, 256.0, 256.0)  # as most printers at home have it
 printer_mm: tuple[float, float, float] = BED_MM  # of the printer that somebody chose (slicer/prepare.py)
-ON_THE_BED_MM = 0.05
 STEEPEST = float(np.cos(np.radians(44)))  # what leans out further than 46 degrees hangs: at 45 a drawn edge may be a little over
 A_LITTLE_MM2 = 15.0  # hanging, which any printer bridges
 STEADY = 0.06  # of its shadow on the bed, less than this and a part easily comes loose
@@ -94,10 +94,16 @@ def _stands(area: Any, on_the_bed: Any, down: Any) -> dict[str, str]:
     return _row("stands", "Lies flat", False, f"Only {touching / 100:.1f} cm² lie on the bed as it is drawn. Turn it onto a flat side, or give it a flat foot.")
 
 
+def _all_bridges(triangles: list[Triangle]) -> bool:
+    """Of a torn shape nobody knows where it is solid, so there it is no."""
+
+    return not open_edges(triangles) and loose_mm2(np.asarray(triangles, dtype=np.float64), STEEPEST) <= LOOSE_MM2
+
+
 def _hangs(triangles: list[Triangle], area: Any, on_the_bed: Any, down: Any) -> dict[str, str]:
     hanging = float(area[(down > STEEPEST) & ~on_the_bed].sum())
     if hanging > A_LITTLE_MM2:
         hanging = max(hanging - pieces.carried_mm2(triangles, STEEPEST), 0.0)
-    if hanging <= A_LITTLE_MM2:
+    if hanging <= A_LITTLE_MM2 or _all_bridges(triangles):
         return _row("hangs", "Prints without supports", True, f"{'0' if hanging < 5 else f'{hanging / 100:.1f}'} cm² hang in the air{', which a printer bridges' if hanging >= 5 else ''}.")
     return _row("hangs", "Prints without supports", False, f"{hanging / 100:.1f} cm² hang in the air as it is drawn. Turn it over, switch supports on in your slicer, or ask for a shape that needs none.")

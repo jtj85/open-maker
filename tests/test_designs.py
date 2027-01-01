@@ -54,6 +54,19 @@ def test_an_edge_at_45_degrees_needs_no_supports() -> None:
     assert [found(leaning(degrees))["hangs"] for degrees in (45, 45.8, 47)] == ["good", "good", "look"]
 
 
+def test_a_bridge_needs_no_supports_and_a_long_one_or_a_leaning_wall_does() -> None:
+    def gate(wide: float) -> list:
+        return [*box_of((0, 0, 0), (5, 20, 10)), *box_of((5 + wide, 0, 0), (10 + wide, 20, 10)), *box_of((0, 0, 10), (10 + wide, 20, 14))]
+
+    def wedge(degrees: float) -> list:
+        out = 20 * math.tan(math.radians(degrees))
+        a, b, c, d, e, f, g, h = (0, 0, 0), (30, 0, 0), (30 + out, 0, 20), (0, 0, 20), (0, 40, 0), (30, 40, 0), (30 + out, 40, 20), (0, 40, 20)
+        return [(a, b, c), (a, c, d), (e, g, f), (e, h, g), (a, e, f), (a, f, b), (b, f, g), (b, g, c), (c, g, h), (c, h, d), (d, h, e), (d, e, a)]
+
+    assert [found(gate(wide))["hangs"] for wide in (12, 40)] == ["good", "look"]
+    assert [found(wedge(degrees))["hangs"] for degrees in (45, 50, 60)] == ["good", "look", "look"]
+
+
 def test_each_check_says_the_number_that_it_measured() -> None:
     says = {row["id"]: row["says"] for row in checks.look([*box_of((0, 0, 0), (40, 20, 10)), *box_of((10, 10, 10), (10.5, 30, 12))])}
     assert says["solid"] == "None of its 36 edges is open."
