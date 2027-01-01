@@ -19,7 +19,7 @@ html, body, .window, .window > [data-group], .window > [data-group] > [data-pane
 
 /* In the app the window has no title of its own: its buttons stand in the bar, and the bar moves it. How wide those are is up to the system. */
 .window[data-app] .strip { -webkit-app-region: drag; }
-.window[data-app] .strip :is(button, a, input) { -webkit-app-region: no-drag; }
+.window[data-app] .strip :is(button, a, input, select, .pop) { -webkit-app-region: no-drag; }
 .window[data-app="mac"] .strip { padding-left: 84px; }
 .window[data-app="windows"] .strip { padding-right: 140px; }
 
